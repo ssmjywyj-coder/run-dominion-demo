@@ -414,3 +414,4 @@ support|문의와 도움말|Support|お問い合わせ|联系与帮助
 set_info|지도 © OpenFreeMap © OpenMapTiles, 데이터 © OpenStreetMap 기여자. 글꼴 Jua(OFL). 그림은 직접 그렸어요.|Map © OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors. Font: Jua (OFL). Artwork is original.|地図 © OpenFreeMap © OpenMapTiles、データ © OpenStreetMap contributors。フォント Jua(OFL)。イラストはオリジナルです。|地图 © OpenFreeMap © OpenMapTiles，数据 © OpenStreetMap 贡献者。字体 Jua（OFL）。插图均为原创。
 full|저장 공간이 가득 찼어요. 오래된 산책의 길 그림부터 줄였어요.|Storage is full, so the oldest route drawings were removed.|保存容量がいっぱいです。古いおさんぽの道の絵から減らしました。|存储空间已满，已先删去较早散步的路线图。
 nosave|이 브라우저에서는 저장할 수 없어요. 창을 닫으면 기록이 사라져요.|This browser can't save data. Your records will be lost when you close it.|このブラウザでは保存できません。閉じると記録が消えます。|此浏览器无法保存，关闭后记录会消失。
+n_helpb|돕기|Help|手伝う|帮忙

@@ -73,3 +73,5 @@ input[type=text]{width:100%;font:400 20px var(--disp);color:var(--ink);padding:1
 @keyframes leg{from{transform:rotate(-19deg)}to{transform:rotate(19deg)}}@keyframes bob{to{transform:translateY(-2.5px)}}@keyframes wag{from{transform:rotate(-7deg)}to{transform:rotate(11deg)}}@keyframes blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.1)}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes pop{from{transform:scale(0)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 @media(max-height:700px){.big{font-size:68px}.title .logo{padding-top:18px}.strip{height:96px}.strip .pup{height:84px}}
+.btn.small{white-space:nowrap}
+html[lang=ja] :is(h1,h2,h3,.d,.btn,.logo p,.seg b),html[lang^=zh] :is(h1,h2,h3,.d,.btn,.logo p,.seg b){font-weight:700}
