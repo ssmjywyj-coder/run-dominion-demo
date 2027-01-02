@@ -1,11 +1,11 @@
 // 산책 한 번: 진짜 GPS만 쓴다. 가짜 위치로 걷는 기능은 없다.
 import { Tracker, replay } from './core/track.js';
-import { RideGuard } from './core/guard.js';
+import { PaceGuard, RideGuard } from './core/guard.js';
 import { RULES, dayKey, plant, seedsFor, today } from './core/garden.js';
 import { S, addChunk, rawOf, saveActive, saveWalk } from './store.js';
 import { lang, t } from './i18n.js';
 const h3 = globalThis.h3;
-let trk = null, guard = new RideGuard(), watch = null, lock = null, tick = null, buf = [], chunk = 0, lastFix = null, pts = [], seeds = 0, cells = new Map(), ride = false, offSteps = null, saving = Promise.resolve();
+let trk = null, guard = new RideGuard(), pace = new PaceGuard(), watch = null, lock = null, tick = null, buf = [], chunk = 0, lastFix = null, pts = [], seeds = 0, cells = new Map(), ride = false, offSteps = null, saving = Promise.resolve();
 const subs = new Set(); export const onWalk = (f) => { subs.add(f); return () => subs.delete(f); };
 const emit = () => { const v = live(); subs.forEach((f) => f(v)); };
 export const isWalking = () => !!trk;
@@ -52,6 +52,7 @@ function take(s) {
   lastFix = s; pts.push(s); buf.push(s); if (buf.length >= 5) flush();
   trk.add(s); passCell(s);
   if (!ride && trk.pausedAt === null) { const from = guard.add(s); if (from !== null) { stopRide(from); return; } }
+  pace.limit = S.app.set.pace; if (s.acc <= 25 && trk.pausedAt === null && pace.add(s.t, trk.dist, s.acc)) { chime([659, 523, 659, 523]); buzz([350, 120, 350]); say('v_fast'); }
   const sum = trk.summary(s.t), base = today(S.garden, dayKey(S.active.startedAt)).ms, n = seedsFor(base + sum.movingMs);
   if (n > seeds) { seeds = n; chime([784, 988, 1175]); buzz(220); say(n >= RULES.seedsPerDay ? 'v_full' : 'v_seed', { n }); }
   emit();
@@ -62,7 +63,7 @@ export const hiddenSet = () => new Set(S.app.hidden.flat());
 function flush() { if (!buf.length || !S.active) return saving; const b = buf; buf = []; saving = saving.then(() => addChunk(S.active?.id, chunk++, b)); return saving; }
 const note = (type, at) => { S.active.events.push({ type, t: at }); return saveActive(S.active); };
 function stopRide(from) {
-  const at = Math.max(from, S.active.startedAt + 1, (S.active.events.at(-1)?.t ?? 0) + 1); ride = true; guard.clear(); deafen();
+  const at = Math.max(from, S.active.startedAt + 1, (S.active.events.at(-1)?.t ?? 0) + 1); ride = true; guard.clear(); pace.clear(); deafen();
   void note('pause', at); void flush();
   trk = replay(S.active.startedAt, Date.now(), pts, S.active.events, S.active.auto); lastM = trk.dist;
   buzz([200, 120, 200]); chime([523, 392]); say('v_ride'); emit();
@@ -70,7 +71,7 @@ function stopRide(from) {
 export function live() {
   if (!trk) return null;
   const n = Date.now(), s = trk.summary(n);
-  return { ...s, mode: S.active?.mode ?? 'walk', seeds, ride, beds: [...cells.values()].filter((m) => m >= RULES.minCellM).length, here: lastFix, route: trk.route, signal: !lastFix ? 'find' : n - lastFix.t > 15_000 ? 'lost' : lastFix.acc > 25 ? 'weak' : 'good' };
+  return { ...s, mode: S.active?.mode ?? 'walk', seeds, ride, beds: [...cells.values()].filter((m) => m >= RULES.minCellM).length, here: lastFix, route: trk.route, fast: pace.fast && trk.pausedAt === null, mps: trk.pausedAt === null && lastFix && n - lastFix.t < 15_000 ? pace.mps : null, signal: !lastFix ? 'find' : n - lastFix.t > 15_000 ? 'lost' : lastFix.acc > 25 ? 'weak' : 'good' };
 }
 /** 버튼을 누른 순간에 부른다. 거절되면 이유를 돌려준다: 'denied' | 'none' | null */
 export async function begin(mode) {
@@ -83,8 +84,8 @@ export async function begin(mode) {
   await saveActive({ id: `${at.toString(36)}${Math.random().toString(36).slice(2, 6)}`, mode, startedAt: at, auto: S.app.set.auto, events: [], south: first.lat < 0 });
   listen(); tick ??= setInterval(emit, 1000); say('v_start'); emit(); return null;
 }
-function reset() { buf = []; chunk = 0; lastFix = null; pts = []; cells = new Map(); ride = false; lastM = 0; }
-export function pause() { if (!trk || trk.pausedAt !== null) return; const at = Date.now(); trk.pause(at); deafen(); void flush(); void note('pause', at); say('v_pause'); emit(); }
+function reset() { pace.clear(); buf = []; chunk = 0; lastFix = null; pts = []; cells = new Map(); ride = false; lastM = 0; }
+export function pause() { if (!trk || trk.pausedAt !== null) return; const at = Date.now(); trk.pause(at); pace.clear(); deafen(); void flush(); void note('pause', at); say('v_pause'); emit(); }
 export function resume() { if (!trk || trk.pausedAt === null) return; wakeSound(); guard = new RideGuard(); void steps(guard); listen(); tick ??= setInterval(emit, 1000); const at = Date.now(); trk.resume(at); ride = false; lastM = trk.dist; void note('resume', at); say('v_resume'); emit(); }
 export function setMode(m) { if (S.active) { S.active.mode = m; void saveActive(S.active); emit(); } }
 function stop() { deafen(); clearInterval(tick); tick = null; trk = null; }

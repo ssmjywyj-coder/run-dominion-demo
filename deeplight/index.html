@@ -3848,10 +3848,11 @@ const FF_BILLING=(function(){
   if(note){let n=m.querySelector("#shopStoreNote");if(!n){n=document.createElement("p");n.id="shopStoreNote";n.setAttribute("role","status");m.querySelector("#shopBack")?.before(n)}n.textContent=note}
   if(release){m.querySelectorAll("p").forEach(p=>{if(/시험|テスト|测试|Test shop|Test items|No real payments|실제 결제 없음/.test(p.textContent))p.style.display="none"})}}
  function adPlugin(){return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob}
- async function showRewarded(onReward){const A=adPlugin();if(!A)return false;try{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+ let adBusy=false;/* 광고를 불러오거나 보는 동안 다시 눌러도 한 번만. 실패하거나 중간에 닫아도 듣기를 지워 다음 보상이 겹치지 않게 함 */
+ async function showRewarded(onReward){const A=adPlugin();if(!A)return false;if(adBusy)return true;adBusy=true;const hs=[];let won=false;try{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
    await A.prepareRewardVideoAd({adId:ios?FF_STORE_CONFIG.admob.ios:FF_STORE_CONFIG.admob.android});
-   const h=await A.addListener("onRewardedVideoAdReward",()=>{try{onReward()}finally{h&&h.remove&&h.remove()}});
-   await A.showRewardVideoAd();return true}catch(e){note=w(6);rerender();return true}}
+   let end;const shut=new Promise(r=>{end=r});hs.push(await A.addListener("onRewardedVideoAdReward",()=>{if(won)return;won=true;onReward()}),await A.addListener("onRewardedVideoAdDismissed",()=>setTimeout(end,250)),await A.addListener("onRewardedVideoAdFailedToShow",end));
+   A.showRewardVideoAd().catch(end);await shut;return true}catch(e){note=w(6);rerender();return true}finally{adBusy=false;hs.forEach(h=>h&&h.remove&&h.remove())}}
  return {init,buy,restore,decorate,showRewarded,priceOf:id=>prices[id]||null ,get provider(){return provider},get release(){return release},get ready(){return ready}};
 })();
 (function(){try{
@@ -3859,7 +3860,7 @@ const FF_BILLING=(function(){
  if(typeof renderShop==="function"){const prev=renderShop;renderShop=function(){const r=prev.apply(this,arguments);try{FF_BILLING.decorate();
    const rel=FF_BILLING.release,hasAd=!!(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob);
    if(rel&&!hasAd){const v=document.querySelector("#modal .videoOffer");if(v){v.style.display="none";const h=v.previousElementSibling;if(h&&h.classList.contains("shopSection"))h.style.display="none"}}}catch(e){}return r}}
- if(typeof startVideo==="function"){const prevV=startVideo;startVideo=function(){if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob){FF_BILLING.showRewarded(()=>{if(typeof grantVideoPreview==="function")grantVideoPreview()});return}if(FF_BILLING.release)return;return prevV.apply(this,arguments)}}
+ if(typeof startVideo==="function"){const prevV=startVideo;startVideo=function(){if(typeof videoRemaining==="function"&&!videoRemaining(game))return;if(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob){FF_BILLING.showRewarded(()=>{if(typeof grantVideoPreview==="function")grantVideoPreview()});return}if(FF_BILLING.release)return;return prevV.apply(this,arguments)}}
  if(FF_BILLING.release){const hide=()=>["homeRegionTest","homePlaytest"].forEach(id=>{const e=document.getElementById(id);if(e){e.hidden=true;e.style.display="none"}});hide();setInterval(hide,1500);
   const st=document.createElement("style");st.textContent="#homeRegionTest,#homePlaytest{display:none!important}";(document.head||document.body||{appendChild(){}}).appendChild(st)}
 }catch(e){console.error("billing",e)}})();
@@ -7225,7 +7226,8 @@ function bindHallLettering(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindHallLettering);
 else bindHallLettering();
-</script></body></html>
+</script><script defer src="promo/promo.js"></script><script defer src="promo/host.js"></script>
+</body></html>
 
 
 
