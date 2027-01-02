@@ -52,7 +52,7 @@ function take(s) {
   lastFix = s; pts.push(s); buf.push(s); if (buf.length >= 5) flush();
   trk.add(s); passCell(s);
   if (!ride && trk.pausedAt === null) { const from = guard.add(s); if (from !== null) { stopRide(from); return; } }
-  pace.limit = S.app.set.pace; if (s.acc <= 25 && trk.pausedAt === null && pace.add(s.t, trk.dist)) { chime([659, 523, 659, 523]); buzz([350, 120, 350]); say('v_fast'); }
+  pace.limit = S.app.set.pace; if (s.acc <= 25 && trk.pausedAt === null && pace.add(s.t, trk.dist, s.acc)) { chime([659, 523, 659, 523]); buzz([350, 120, 350]); say('v_fast'); }
   const sum = trk.summary(s.t), base = today(S.garden, dayKey(S.active.startedAt)).ms, n = seedsFor(base + sum.movingMs);
   if (n > seeds) { seeds = n; chime([784, 988, 1175]); buzz(220); say(n >= RULES.seedsPerDay ? 'v_full' : 'v_seed', { n }); }
   emit();
