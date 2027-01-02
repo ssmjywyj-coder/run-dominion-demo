@@ -19,3 +19,22 @@ export class RideGuard {
     return mps(c, s) > RIDE.stepMps && this.stepsAt(s.t) - this.stepsAt(c.t) < RIDE.minSteps ? c.t : null;
   }
 }
+// 너무 빨리 달리는지 본다. 슬로우 러닝은 이야기할 수 있을 만큼 천천히 달리는 것이라, 정한 빠르기를 넘기면 알려 준다.
+export const PACE = { winMs: 25_000, minMs: 18_000, holdMs: 8_000, againMs: 30_000, easeMps: 0.15, sets: [420, 480, 540], base: 480 };
+export class PaceGuard {
+  /** limit: 1km에 걸리는 초. 이보다 빠르면 알린다 */
+  constructor(limit = PACE.base) { this.limit = limit; this.clear(); }
+  clear() { this.pts = []; this.mps = null; this.fast = false; this.over = null; this.told = -Infinity; }
+  /** t: 시각(ms), m: 다듬은 누적 거리(m). 알려야 하는 순간에만 true 를 돌려준다 */
+  add(t, m) {
+    const last = this.pts.at(-1); if (last && t <= last.t) return false;
+    if (last && (t - last.t > 12_000 || m < last.m)) { this.pts = []; this.mps = null; this.over = null; this.fast = false; }
+    this.pts.push({ t, m }); while (t - this.pts[0].t > PACE.winMs) this.pts.shift();
+    const a = this.pts[0]; if (t - a.t < PACE.minMs) return false;
+    this.mps = (m - a.m) / ((t - a.t) / 1000); const top = 1000 / this.limit;
+    if (this.fast ? this.mps < top - PACE.easeMps : this.mps <= top) { this.fast = false; this.over = null; return false; }
+    this.over ??= t; if (!this.fast && t - this.over < PACE.holdMs) return false;
+    this.fast = true; if (t - this.told < PACE.againMs) return false;
+    this.told = t; return true;
+  }
+}

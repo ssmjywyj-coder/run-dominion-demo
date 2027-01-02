@@ -10,12 +10,12 @@ const once = (mode, fn) => new Promise((ok, no) => { const tx = db.transaction('
 const run = async (mode, fn) => { if (!db) db = await open(); try { return await once(mode, fn); } catch (e) { if (e?.name !== 'InvalidStateError') throw e; db = await open(); return once(mode, fn); } };
 const put = (k, v) => run('readwrite', (s) => s.put(v, k)).catch(failed);
 const get = (k) => run('readonly', (s) => s.get(k)).catch(() => undefined);
-const BASE = { lang: null, consent: null, seenHow: false, set: { sound: true, haptic: true, voice: false, auto: true }, hidden: [] };
+const BASE = { lang: null, consent: null, seenHow: false, set: { sound: true, haptic: true, voice: true, auto: true, pace: 480 }, hidden: [] };
 export const S = { app: structuredClone(BASE), garden: emptyGarden(), walks: [], active: null };
 export async function load() {
   try { db = await open(); } catch { canSave = false; return; }
   const [app, garden, walks, active] = await Promise.all(['app', 'garden', 'walks', 'active'].map(get));
-  if (app && typeof app === 'object') S.app = { ...S.app, ...app, set: { ...S.app.set, ...app.set }, hidden: Array.isArray(app.hidden) ? app.hidden.filter(Array.isArray) : [] };
+  if (app && typeof app === 'object') S.app = { ...S.app, ...app, set: { ...S.app.set, ...app.set }, hidden: Array.isArray(app.hidden) ? app.hidden.filter(Array.isArray) : [] }; if (![420, 480, 540].includes(S.app.set.pace)) S.app.set.pace = 480;
   S.garden = mend(garden); S.walks = mendWalks(walks); if (active && typeof active.id === 'string' && Number.isFinite(active.startedAt) && Array.isArray(active.events)) S.active = active;
 }
 export const saveApp = (p = {}) => { Object.assign(S.app, p); return put('app', S.app); };
