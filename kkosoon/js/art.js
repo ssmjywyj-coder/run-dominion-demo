@@ -96,7 +96,7 @@ const FRIENDS = {
   turtle: () => E(-44, 58, 12, 9, '#9CC38A') + E(34, 58, 12, 9, '#9CC38A') + P('M44 46Q62 46 60 56Q52 58 42 54Z', '#9CC38A') + P('M-50 50Q-46 -6 2 -6Q48 -6 48 50Z', '#3E8E86') + P('M-20 50L-24 22L0 8L24 22L20 50M-24 22L-42 20M24 22L40 20M0 8V-5', 'none', 3) + P('M-54 50H52V58Q0 64 -54 58Z', '#F2D28B') + E(-62, 26, 20, 18, '#9CC38A') + eye(-68, 22) + cheek(-58, 32) + P('M-76 32Q-70 38 -64 34', 'none', 2.6),
   bear: () => E(-30, -36, 12, 12, '#8B5E3C') + E(30, -36, 12, 12, '#8B5E3C') + P('M-44 68Q-50 14 0 12Q50 14 44 68Z', '#A87148') + E(0, 52, 24, 20, '#E9C79A', 0) + E(0, -12, 40, 34, '#A87148') + E(0, 2, 17, 13, '#E9C79A', 3) + E(0, -4, 6, 4.5, INK, 0) + P('M0 1V6Q-6 11 -9 6M0 6Q6 11 9 6', 'none', 2.6) + eye(-17, -16) + eye(17, -16) + cheek(-27, -2) + cheek(27, -2) + P('M-26 24Q0 38 26 24L24 34Q0 48 -24 34Z', '#E0533A'),
 };
-const friendSvg = (id, cls = '') => `<svg class="${cls}" viewBox="-86 -56 172 132" aria-hidden="true"><ellipse cx="0" cy="68" rx="56" ry="6" fill="#24344D" opacity=".15"/>${FRIENDS[id]()}</svg>`;
+const friendSvg = (id, cls = '') => `<svg class="${cls}" viewBox="-86 -56 172 132" aria-hidden="true"><ellipse cx="0" cy="68" rx="56" ry="6" fill="#24344D" opacity=".15"/><image href="img/friend/${id}.webp" x="-85" y="-55" width="170" height="132"/></svg>`;
 
 /* ── 마을 ── 비스듬한 칸 위에 집, 나무, 놀이터를 그려요 */
 const shade = (h, k) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
@@ -130,6 +130,14 @@ const SPR = {
   clock: () => `<g transform="translate(0 2)">${box(11, 11, 46, '#FFE8D1')}</g>` + S('M-13 -36L0 -62L13 -36L0 -29Z', '#2F7FB5') + E(5, -24, 4.5, 5.5, '#fff', 2) + S('M5 -24V-27M5 -24L7 -23', 'none', 1.6),
   fountain: () => `<ellipse cx="0" cy="2" rx="24" ry="12" fill="#D8DEE6" stroke="${INK}" stroke-width="${W2}"/><ellipse cx="0" cy="-1" rx="18" ry="8" fill="#6CC1E0" stroke="${INK}" stroke-width="2"/>` + S('M-3 -2V-20H3V-2Z', '#D8DEE6') + S('M0 -20Q-14 -32 -14 -6M0 -20Q14 -32 14 -6', 'none', 2) + '<circle cy="-25" r="3" fill="#BFE8F7"/>',
 };
+/* 마을 물건과 놀이터 친구는 GPT가 그린 그림(img/town, img/friend)으로. 위의 코드 그림은 그림 파일이 없을 때를 위해 남겨 둠 */
+const TOWN = ['red', 'blue', 'yellow', 'purple', 'teal', 'pink'];
+const TI = (n, s, y = 9) => `<image href="img/town/${n}.webp" x="${-s / 2}" y="${(y - s * 232 / 256).toFixed(1)}" width="${s}" height="${s}"/>`;
+Object.assign(SPR, {
+  tree: (v) => TI(['tree_round', 'tree_pine', 'tree_autumn'][v % 3], 48, 6), home: (v, rb) => TI('home_' + TOWN[rb ? (v * 5 + 1) % 6 : v % 6], 54, 13), kennel: () => TI('kennel', 46, 11),
+  bench: () => TI('bench', 42, 9), lamp: () => TI('lamp', 60, 6), mail: () => TI('mailbox', 42, 7), pond: () => TI('pond', 58, 13), shop: (v) => TI((v || 0) % 2 ? 'bakery' : 'shop', 56, 13),
+  play: () => TI('play', 54, 11), slide: () => TI('slide', 56, 12), seesaw: () => TI('seesaw', 54, 11), windmill: () => TI('windmill', 66, 11), clock: () => TI('clock_tower', 66, 12), fountain: () => TI('fountain', 56, 13),
+});
 const SEQ = ['tree', 'bench', 'tree', 'home', 'lamp', 'tree', 'mail', 'home', 'tree', 'pond', 'tree', 'shop', 'lamp', 'tree', 'bench', 'home', 'tree', 'mail', 'seesaw', 'play'];
 const PLAY = ['play', 'slide', 'seesaw'];
 /** n번째(0부터) 마을 물건. 250m마다 하나, 1km마다 집이나 가게, 5km마다 놀이터 */
@@ -146,7 +154,7 @@ function village(o) {
   for (const i of order) {
     const [x, y] = xy(i), n = o.list[i], it = n == null ? null : itemAt(n), odd = (i % 5 + Math.floor(i / 5)) % 2;
     g += `<g ${o.pick ? `class="plot${o.sel === i ? ' sel' : ''}" data-plot="${i}" role="button" tabindex="0" aria-label="${i + 1}"` : ''} transform="translate(${x} ${y})"><path d="M0 -17L34 0L0 17L-34 0Z" fill="${o.sel === i ? '#FFD25E' : night ? (odd ? '#5E9A7E' : '#548E75') : odd ? '#A9DC8B' : '#9AD27F'}" stroke="${INK}" stroke-width="1.2" stroke-opacity=".28"/>${it == null ? '<path d="M-7 1Q0 -5 7 1" stroke="#24344D" stroke-opacity=".18" stroke-width="2" fill="none"/>' : ''}</g>`;
-    if (it) top += `<g transform="translate(${x} ${y})" style="pointer-events:none"><ellipse cx="2" cy="3" rx="20" ry="9" fill="#24344D" opacity=".14"/><g class="${o.fresh && n >= o.fresh ? 'pop' : ''}"><g transform="scale(1.06)">${SPR[it.t](it.v, o.rainbow)}</g></g></g>`;
+    if (it) top += `<g transform="translate(${x} ${y})" style="pointer-events:none"><ellipse cx="2" cy="3" rx="20" ry="9" fill="#24344D" opacity=".14"/><g class="${o.fresh && n >= o.fresh ? 'pop' : ''}"><g transform="scale(.92)">${SPR[it.t](it.v, o.rainbow)}</g></g></g>`;
   }
   const mark = o.mark ? `<g transform="translate(-142 32) scale(1.15)">${SPR[o.mark]()}</g>` : '';
   const pup = o.dog ? `<g transform="translate(112 ${T * 5 - 4}) scale(.5)">${dog(o.dog)}</g>` : '';

@@ -1,0 +1,10 @@
+그믐방울
+- 악기 녹음: VSCO 2 Community Edition (Versilian Studios) — CC0 1.0. 곡은 바탕 게임에서 새로 쓴 것을 그대로 써요.
+- 글꼴: 갈무리 Galmuri (Lee Minseo) — SIL Open Font License 1.1. 쓰는 글자만 추리고 이름을 GeumKR, GeumJA로 바꿈
+- 로고와 장 제목 글꼴: BM 연성체 (The BM YEONSUNG Project Authors) — SIL Open Font License 1.1
+- 영어·일본어·중국어 로고 글꼴: Noto Serif CJK (Adobe, Google) — SIL Open Font License 1.1
+- 3D 라이브러리: three.js r160 — MIT License
+- 사람 몸 모양: MakeHuman — CC0 1.0. 갓, 전립, 투구, 호피 쓰개, 정자관은 직접 만듦
+- 첫 화면과 앱 아이콘, 스토어 그림: GPT로 만든 그림(ops-hub 저장소 art 가지)을 도트로 바꿈 (2027-01-02)
+- 로고, 요괴, 인물, 배경, 이야기 그림 50장, 장비, 문장: 이 저장소의 tools/art 코드로 직접 그린 도트 그림 (2027-01-02)
+- 이야기와 번역: 이 게임용으로 새로 씀 (2027-01-02)

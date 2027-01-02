@@ -47,7 +47,7 @@ export const grown = (k, stage, s = 1) => (stage <= 0 ? '' : stage === 1 ? sprou
 export const stem = (k, x, y, h, s, lean = 0) => `<path d="M${n1(x)} ${n1(y)}Q${n1(x)} ${n1(y - h * 0.6)} ${n1(x + lean)} ${n1(y - h)}" fill="none" stroke="#5BA36C" stroke-width="${n1(1.7 * s)}" stroke-linecap="round"/>${leaf(x, y - h * 0.15, s * 0.9, -48)}${leaf(x, y - h * 0.28, s * 0.8, 46, '#82C48A')}<g transform="translate(${n1(x + lean)} ${n1(y - h)}) scale(1 .88)">${head(k, 0, 0, s, UPRIGHT.has(k) ? 0 : (x * 7) % 70)}</g>`;
 const wrap = (w, h, body, x = 0, y = 0, label = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${body}</svg>`;
 /* 만난 꽃은 GPT가 그린 그림(img/flower)으로, 못 만난 꽃은 그림자로 */
-export const flowerSvg = (k, on = true) => wrap(30, 30, on && !["lily", "primrose"].includes(k) ? `<image href="img/flower/${k}.webp" x="-14.500" y="-14.500" width="29" height="29"/>` : on ? head(k, 0, 0, 1.15) : `<g opacity=".2">${head(k, 0, 0, 1.15).replace(/fill="#[0-9A-F]{6}"/gi, 'fill="#1F3B33"').replace(/stroke="#[0-9A-F]{6}"/gi, 'stroke="#1F3B33"')}</g>`, -15, -15);
+export const flowerSvg = (k, on = true) => wrap(30, 30, on ? `<image href="img/flower/${k}.webp" x="-14.500" y="-14.500" width="29" height="29"/>` : on ? head(k, 0, 0, 1.15) : `<g opacity=".2">${head(k, 0, 0, 1.15).replace(/fill="#[0-9A-F]{6}"/gi, 'fill="#1F3B33"').replace(/stroke="#[0-9A-F]{6}"/gi, 'stroke="#1F3B33"')}</g>`, -15, -15);
 export const stageSvg = (k, stage) => wrap(40, 40, grown(k, stage), -20, -20);
 export const seedSvg = (on) => wrap(30, 30, `<path d="M0 11C-9 7-8-5 0-12C8-5 9 7 0 11Z" fill="${on ? '#F0B429' : 'none'}" stroke="${on ? '#D0911A' : '#8FAE9A'}" stroke-width="1.6" ${on ? '' : 'stroke-dasharray="3 3"'}/>${on ? '<path d="M-3-1C-3-4-1.5-6.5 0-8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>' : ''}`, -15, -15);
 export const sunSvg = () => wrap(24, 24, `<g stroke="#E39A12" stroke-width="2" stroke-linecap="round">${Array.from({ length: 8 }, (_, i) => `<path d="M0-8.4V-10.4" transform="rotate(${i * 45})"/>`).join('')}</g>${dot(5.6, '#FFC933')}${dot(3.4, '#FFE08A', -1, -1)}`, -12, -12);
@@ -84,8 +84,10 @@ const D = {
   beehive: () => `<path d="M14 58V50H50V58" fill="none" stroke="${DARK}" stroke-width="4"/><path d="M14 50C10 30 20 12 32 12S54 30 50 50Z" fill="#F6C445"/><path d="M13 41H51M15 31H49M20 21H44" stroke="#DDA324" stroke-width="2.6"/><circle cx="32" cy="43" r="4.5" fill="#6E4526"/><g transform="translate(54 16)"><ellipse cx="-1" cy="-3" rx="3" ry="2" fill="#DCEFF5"/><ellipse rx="4" ry="2.8" fill="#FFC933"/><path d="M0-2.600V2.6" stroke="#6E4526" stroke-width="1.4"/></g>`,
   parasol: () => `<path d="M32 58V14" stroke="${DARK}" stroke-width="3.5"/><path d="M4 30C6 14 18 6 32 6S58 14 60 30Q53 25 46 30Q39 25 32 30Q25 25 18 30Q11 25 4 30Z" fill="#8FC9B0"/><path d="M18 30Q20 12 32 6Q44 12 46 30Q39 25 32 30Q25 25 18 30Z" fill="${WHITE}"/><path d="M20 58H44" stroke="${DARK}" stroke-width="4" stroke-linecap="round"/><rect x="38" y="46" width="18" height="4" rx="2" fill="${WOOD}"/>`,
 };
-export const decorAt = (id, x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s}) translate(-32 -58)"><ellipse cx="32" cy="58" rx="28" ry="5" fill="#5E9A62" opacity=".28"/>${D[id]()}</g>`;
-export const decorSvg = (id, on = true) => wrap(64, 66, `<g ${on ? '' : 'opacity=".55"'}>${D[id]()}</g>`);
+/* 정원 물건은 GPT가 그린 그림(img/decor)으로. 위의 코드 그림은 예비로 남겨 둠 */
+const DP = (id) => `<image href="img/decor/${id}.webp" x="-3" y="-5" width="70" height="70"/>`;
+export const decorAt = (id, x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s}) translate(-32 -58)"><ellipse cx="32" cy="58" rx="28" ry="5" fill="#5E9A62" opacity=".28"/>${DP(id)}</g>`;
+export const decorSvg = (id, on = true) => wrap(64, 66, `<g ${on ? '' : 'opacity=".55"'}>${DP(id)}</g>`);
 
 // ── 풍경 ──
 const tree = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0V-26" stroke="#A9876B" stroke-width="5" stroke-linecap="round"/><circle cx="-13" cy="-36" r="15" fill="${c}"/><circle cx="13" cy="-36" r="15" fill="${c}"/><circle cy="-50" r="18" fill="${c}"/><circle cx="-6" cy="-52" r="7" fill="#fff" opacity=".28"/></g>`;
