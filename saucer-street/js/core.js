@@ -14,7 +14,7 @@ const jget=(u,ms=12000)=>fetch(u,{signal:AbortSignal.timeout?AbortSignal.timeout
 /* ── 자료 묶음 ── */
 const A={};                                                                                // 불러온 자료
 /* 묶음 파일(.bin): [머리말 길이][머리말][gzip]. 글자로 바꾸지 않아서 작고 빨리 풀림 */
-let ldN=0,ldT=1;const VQ='?v=27010205',/* 그림·모델 묶음 번호: 내용이 바뀔 때만 달라짐 */AQ='?v=as27010205',grab=async u=>{ldT++;const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);const b=await r.arrayBuffer();ldN++;self.onLd&&onLd();return b};
+let ldN=0,ldT=1;const VQ='?v=27010206',/* 그림·모델 묶음 번호: 내용이 바뀔 때만 달라짐 */AQ='?v=as27010206',grab=async u=>{ldT++;const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);const b=await r.arrayBuffer();ldN++;self.onLd&&onLd();return b};
 async function loadPack(n){const b=await grab('a/'+n+'.bin'+AQ),l=new DataView(b).getUint32(0,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,l)));j.buf=await new Response(new Blob([new Uint8Array(b,4+l)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();A[n]=j;return j}
 async function loadEnemy(){await Promise.all([loadPack('enemy'),loadPack('heli'),loadPack('props'),loadImg('vfx5.webp'),loadImg('vfx8.webp'),loadImg('shutter.webp')])}
 async function loadHero(){await loadPack('hero');A.heroP=A.hero}
