@@ -1,11 +1,11 @@
-import { S, canSave, exportAll, load, removeWalk, routeOf, saveApp, saveGarden, wipe } from './store.js';
+import { S, canSave, exportAll, load, onSaveFail, removeWalk, routeOf, saveApp, saveGarden, saveWalks, wipe } from './store.js';
 import { LANGS, clock, day, guess, km, lang, mmss, num, setLang, span, t } from './i18n.js';
-import { DECOR, FIRSTS, MARKS, RULES, buyDecor, claim, claimKey, clearArea, dailyTasks, dayKey, daysOf, hideCells, levelOf, lifeOf, moveDecor, stageOf, taskHave, today, weeks } from './core/garden.js';
+import { DECOR, FIRSTS, MARKS, RULES, buyDecor, claim, claimKey, clearArea, clearWalk, dailyTasks, dayKey, daysOf, hideCells, levelOf, lifeOf, moveDecor, stageOf, taskHave, today, weeks } from './core/garden.js';
 import { FLOWERS, seasonOf } from './core/flowers.js';
 import { bedSvg, decorSvg, flowerSvg, gardenSvg, logoSvg, potSvg, sceneSvg, seedSvg, stageSvg, sunSvg } from './core/flora.js';
 import { makeMap } from './map.js';
 import { gardenBounds } from './core/mapdata.js';
-import { begin, finish, goOn, isWalking, live, locate, onWalk, pause, recover, resume, setMode } from './walk.js';
+import { begin, finish, isWalking, live, locate, onWalk, pause, recover, resume, setMode } from './walk.js';
 import { boundsOf } from './core/geo.js';
 const VERSION = '1.0.0', h3 = globalThis.h3;
 const $ = (q, r = document) => r.querySelector(q), view = $('#view'), tabs = $('#tabs'), layer = $('#layer');
@@ -64,7 +64,7 @@ SCREENS.consent = { html: () => `<div class="page">${bar(t('c_title'), 'title')}
 let mode = 'walk';
 SCREENS.map = {
   html: () => {
-    const g = S.garden, d = today(g, now()), n = Object.keys(g.beds).length, full = d.seeds >= RULES.seedsPerDay && d.beds.length >= RULES.bedsPerDay, w = isWalking();
+    const g = S.garden, d = today(g, now()), n = Object.keys(g.beds).length, full = d.seeds >= RULES.seedsPerDay, w = isWalking();
     return `<div class="mapwrap"><div class="maparea"><div class="mapbox" id="map"></div><div class="maptop"><h1>${n ? t('m_total', { n }) : t('m_empty_t')}</h1><p class="sub">${full ? t('m_today_full') : n || d.ms ? t('m_today', { min: Math.floor(d.ms / 60_000), s: d.seeds, b: d.beds.length }) : t('m_empty_b')}</p></div><div class="fab"><button data-act="legend" aria-label="${t('m_legend')}">${ic('help')}</button><button data-act="here" aria-label="${t('m_here')}">${ic('here')}</button></div></div><div class="sheet">${w ? btn(t('walking_bar'), 'to-walk') : `<div class="seg">${['walk', 'slow'].map((m) => `<button data-act="mode" data-k="${m}" aria-pressed="${m === mode}">${t(m)}</button>`).join('')}</div>${btn(t(mode === 'slow' ? 'go_slow' : 'go'), 'begin')}`}</div></div>`;
   },
   on: () => {
@@ -93,7 +93,7 @@ SCREENS.walk = {
       if (!v || !$('#w-min')) return;
       $('#w-min').textContent = Math.floor(v.activeMs / 60_000); const rest = v.status === 'paused';
       $('#w-say').textContent = rest ? t('w_paused') : v.status === 'resting' && v.distanceM > 0 ? t('w_resting') : v.seeds >= RULES.seedsPerDay ? t('w_full') : t('w_talk');
-      const g = $('#w-gps'); g.className = `gps ${v.signal}`; $('span', g).textContent = t(`gps_${v.signal}`);
+      const g = $('#w-gps'); g.hidden = rest; g.className = `gps ${v.signal}`; $('span', g).textContent = t(`gps_${v.signal}`);
       const k = [v.seeds, rest, v.ride, v.beds, km(v.distanceM)].join();
       if (k !== sig) { sig = k; $('#w-card').innerHTML = `<div class="row"><h2 class="grow">${t('w_seeds', { n: v.seeds })}</h2><div class="seeds">${[0, 1, 2, 3, 4].map((i) => seedSvg(i < v.seeds)).join('')}</div></div><div class="facts"><span>${t('w_dist', { km: km(v.distanceM) })}</span><span>${t('w_beds', { n: v.beds })}</span></div><div class="note">${v.ride ? `<b>${t('w_ride_t')}</b><span>${t('w_ride_b')}</span>` : `<b>${t(KEEP[0])}</b><span>${t(KEEP[1])}</span>`}</div><div class="two">${btn(t(onMap ? 'w_scene' : 'w_map'), 'live-map', 'soft')}${btn(t(rest ? 'w_resume' : 'w_pause'), rest ? 'resume' : 'pause', rest ? '' : 'soft')}</div>${btn(t('w_end'), 'end', rest ? 'soft' : '')}`; }
       if (map && Date.now() - drawn > 3000) { drawn = Date.now(); map.set({ route: v.route, here: v.here }); if (v.here) map.go(v.here); }
@@ -173,26 +173,31 @@ const ACT = {
   'bed-name': (d) => { const b = pop(`<h2>${t('bed_name')}</h2><input type="text" id="nm" maxlength="16" aria-label="${t('bed_name')}"><p class="sub">${t('bed_name_b')}</p><div class="two">${btn(t('cancel'), 'pop-close', 'soft')}${btn(t('save'), 'bed-save', '', `data-id="${d.id}"`)}</div>`, { label: t('bed_name') }); const i = $('#nm', b); i.value = S.garden.beds[d.id].name ?? ''; i.focus(); },
   'bed-save': async (d) => { const name = $('#nm').value.trim().slice(0, 16); await saveGarden({ ...S.garden, beds: { ...S.garden.beds, [d.id]: { ...S.garden.beds[d.id], name: name || undefined } } }); closePop(); if (!location.hash.startsWith('#/map')) redraw(); openBed(d.id); },
   'to-garden': () => go('garden'), 'to-decor': () => go('decor'), 'show-beds': () => { bedsShown += 24; redraw(); }, 'show-walks': () => { shown += 30; redraw(); }, period: (d) => { period = d.k; shown = 20; redraw(); },
-  'open-walk': (d) => go(`record/${d.id}`), 'del-walk': async (d) => { if (await ask(t('rec_del'), t('rec_del_b'), t('del'), true)) { await removeWalk(d.id); go('records', true); } },
+  'open-walk': (d) => go(`record/${d.id}`), 'del-walk': async (d) => { if (await ask(t('rec_del'), t('rec_del_b'), t('del'), true)) { try { await removeWalk(d.id); go('records', true); } catch { toast(t('e_fail')); } } },
   water: () => { mark('water'); redraw(); toast(t('g_watered')); },
   flower: (d) => { const n = S.garden.met[d.id] ?? 0; pop(`<div class="art">${flowerSvg(d.id, n > 0)}</div><h2>${t(`f_${d.id}`)}</h2><p class="sub">${t(`wh_${FLOWERS.find((f) => f.id === d.id).when}`)}\n${n ? t('book_met', { n }) : t('book_not')}</p>${btn(t('ok'), 'pop-close')}`, { label: t(`f_${d.id}`) }); },
   'decor-get': async (d) => { const g = S.garden, name = t(`d_${d.id}`); if (g.sun < RULES.decorSun) return tell(name, t('d_lack', { n: num(RULES.decorSun - g.sun) }), `<div class="art">${decorSvg(d.id)}</div>`); if (await ask(t('d_ask', { d: name, n: RULES.decorSun }), t('decor_b'), t('d_yes'))) { await saveGarden(buyDecor(S.garden, d.id)); redraw(); } },
   'decor-move': async (d) => { await saveGarden(moveDecor(S.garden, d.id)); redraw(); },
   claim: async (d) => { const q = [...dailyTasks(now()), ...FIRSTS].find((x) => x.id === d.id); if (!q) return redraw(); await saveGarden(claim(S.garden, q, now())); redraw(); toast(t('tk_win', { s: q.sun, x: q.xp })); },
   lang: async (d) => { setLang(d.k); await saveApp({ lang: d.k }); redraw(); }, set: async (d) => { await saveApp({ set: { ...S.app.set, [d.k]: !S.app.set[d.k] } }); redraw(); $(`[data-act=set][data-k="${d.k}"]`)?.focus({ preventScroll: true }); },
-  hide: async () => { if (isWalking()) return toast(t('s_busy')); if (S.app.hidden.length >= RULES.hiddenMax) return toast(t('s_hide_max')); if (!(await ask(t('s_hide_add'), t('s_hide_ask'), t('s_hide_ok')))) return; try { const cells = hideCells(h3, await locate()); await saveApp({ hidden: [...S.app.hidden, cells] }); await saveGarden(clearArea(h3, S.garden, cells)); redraw(); toast(t('s_hide_done')); } catch (e) { denied(e?.code === 1 ? 'denied' : 'none'); } },
+  hide: async () => { if (isWalking()) return toast(t('s_busy')); if (S.app.hidden.length >= RULES.hiddenMax) return toast(t('s_hide_max')); if (!(await ask(t('s_hide_add'), t('s_hide_ask'), t('s_hide_ok')))) return; try { const p = await locate(); if (!(p.acc <= 100)) return tell(t('p_rough_t'), t('p_rough_b')); const cells = hideCells(h3, p); await saveApp({ hidden: [...S.app.hidden, cells] }); await saveGarden(clearArea(h3, S.garden, cells)); await saveWalks(S.walks.map((w) => clearWalk(w, cells))); redraw(); toast(t('s_hide_done')); } catch (e) { denied(e?.code === 1 ? 'denied' : 'none'); } },
   unhide: async () => { if (await ask(t('s_hide_clear'), t('s_hide_clear_b'), t('ok'))) { await saveApp({ hidden: [] }); redraw(); } },
   export: async () => { const u = URL.createObjectURL(new Blob([JSON.stringify(await exportAll(), null, 1)], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = `petalpace-${now()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); },
-  wipe: async () => { if (isWalking()) return toast(t('s_busy')); if (await ask(t('s_wipe'), t('s_wipe_b'), t('s_wipe_ok'), true)) { await wipe(); agreed.clear(); here = null; go('title', true); } },
+  wipe: async () => { if (isWalking()) return toast(t('s_busy')); if (await ask(t('s_wipe'), t('s_wipe_b'), t('s_wipe_ok'), true)) { try { await wipe(); } catch { return toast(t('e_fail')); } agreed.clear(); here = null; go('title', true); } },
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) void ACT[b.dataset.act]?.(b.dataset, b); });
 window.addEventListener('hashchange', render);
 
-await load(); setLang(S.app.lang ?? guess());
+setLang(guess());
+// 두 창에서 함께 쓰면 기록이 섞여서 한 창만 연다
+if (navigator.locks && !(await new Promise((ok) => { const c = new AbortController(), i = setTimeout(() => c.abort(), 2500); navigator.locks.request('petalpace-one-window', { signal: c.signal }, () => { clearTimeout(i); ok(true); return new Promise(() => {}); }).catch(() => ok(false)); }))) {
+  view.innerHTML = `<div class="page" style="justify-content:center;text-align:center"><div style="width:110px;margin:0 auto">${stageSvg('cherry', 2)}</div><h1>${t('e_tab')}</h1><p class="sub">${t('e_tab_b')}</p><button class="btn" id="re">${t('retry')}</button></div>`; $('#re').onclick = () => location.reload(); await new Promise(() => {});
+}
+onSaveFail(() => toast(t('e_fail'))); await load(); setLang(S.app.lang ?? guess());
 const back = await recover(); render();
 if (!canSave) toast(t('e_store'));
 if (back) {
   go('walk', true);
   const b = pop(`<h2>${t('rc_t')}</h2><p class="sub">${t('rc_b')}</p>${btn(t('rc_go'), 'x')}${btn(t('rc_end'), 'x', 'soft')}`, { label: t('rc_t') }), [a, c] = b.querySelectorAll('.btn');
-  a.onclick = () => { closePop(); void goOn(); }; c.onclick = async () => { closePop(); const id = await finish(); go(`done/${id}`, true); };
+  a.onclick = () => { closePop(); resume(); }; c.onclick = async () => { closePop(); const id = await finish(); go(`done/${id}`, true); };
 }

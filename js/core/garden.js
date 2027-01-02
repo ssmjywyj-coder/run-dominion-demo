@@ -1,10 +1,11 @@
 // 정원 규칙. 화면과 저장에 기대지 않는 순수 계산이라서 그대로 시험할 수 있다.
 // 바탕 게임의 수치(자리마다 처음 20, 다시 찾으면 10, 하루 한 번, 최대 100 / 한 자리 50m / 출발·도착 200m 제외)를 그대로 쓴다.
 import { mix } from './geo.js';
-import { nextFlower } from './flowers.js';
+import { FLOWERS, nextFlower } from './flowers.js';
 export const RULES = {
   cellRes: 9, spotRes: 12, minCellM: 50, hideEndsM: 200, first: 20, again: 10, max: 100,
-  seedMin: 8, seedsPerDay: 5, bedsPerDay: 5, spotEveryM: 20, minWalkM: 200, minWalkMs: 60_000,
+  seedMin: 8, seedsPerDay: 5, bedMin: 5, bedsPerDay: 40, spotEveryM: 20, minWalkM: 200, minWalkMs: 60_000,
+  // 꽃밭은 바탕처럼 하루 40곳까지지만, 5분에 한 곳꼴로 묶어서 걷는 사람과 달리는 사람이 같은 시간에 같은 만큼 받는다
   // 바탕은 1km에 경험치 100·골드 25, 하루 15km까지. 빨리 갈수록 유리하지 않게 10분=1km로 바꿔 시간으로 센다
   xpPerMin: 10, sunPerMin: 2.5, minPerDay: 150, xpNewBed: 20, sunNewBed: 5, decorSun: 600, hiddenMax: 5,
 };
@@ -56,7 +57,7 @@ export function plant(h3, garden, walk, hidden = new Set()) {
   g.life.walks++; g.life.m += walk.distanceM; g.life.ms += walk.movingMs; if (walk.mode === 'slow') g.life.slow++; g.life.months[day.slice(0, 7)] = 1;
   if (walk.distanceM < RULES.minWalkM || walk.movingMs < RULES.minWalkMs) { out.short = true; d.ms += walk.movingMs; finishSeeds([]); g.days[day] = d; return { garden: g, out }; }
   const { cells, spots } = survey(h3, walk.route, hidden);
-  const room = Math.max(0, Math.min(RULES.bedsPerDay - d.beds.length, 1 + Math.floor(walk.movingMs / 60_000 / RULES.seedMin)));
+  const room = Math.max(0, Math.min(RULES.bedsPerDay - d.beds.length, Math.max(1, Math.floor(walk.movingMs / 60_000 / RULES.bedMin))));
   const open = [...cells.keys()].filter((c) => !d.beds.includes(c));
   for (const c of open.slice(0, room)) {
     const old = g.beds[c], before = old?.growth ?? 0;
@@ -69,7 +70,7 @@ export function plant(h3, garden, walk, hidden = new Set()) {
   out.xp = Math.floor(min * RULES.xpPerMin) + out.fresh * RULES.xpNewBed; out.sun = Math.floor(min * RULES.sunPerMin) + out.fresh * RULES.sunNewBed;
   g.xp += out.xp; g.sun += out.sun; d.ms += walk.movingMs;
   finishSeeds([...cells].filter(([c]) => g.beds[c]));
-  out.full = d.seeds >= RULES.seedsPerDay && d.beds.length >= RULES.bedsPerDay;
+  out.full = d.seeds >= RULES.seedsPerDay;
   g.days[day] = d;
   return { garden: g, out };
 
@@ -131,5 +132,15 @@ export function weeks(walks, now, n = 8) {
 /** 숨긴 곳의 꽃밭과 길꽃을 정원에서 뺀다 */
 export function clearArea(h3, g, cells) {
   const off = new Set(cells), inside = (id) => { const [a, b] = h3.cellToLatLng(id); return off.has(h3.latLngToCell(a, b, RULES.cellRes)); };
-  return { ...g, beds: Object.fromEntries(Object.entries(g.beds).filter(([c]) => !off.has(c))), spots: Object.fromEntries(Object.entries(g.spots).filter(([id]) => !inside(id))) };
+  const days = Object.fromEntries(Object.entries(g.days).map(([k, d]) => [k, { ...d, beds: d.beds.map((c) => (off.has(c) ? '' : c)) }]));
+  return { ...g, days, beds: Object.fromEntries(Object.entries(g.beds).filter(([c]) => !off.has(c))), spots: Object.fromEntries(Object.entries(g.spots).filter(([id]) => !inside(id))) };
 }
+/** 숨긴 곳의 구역 번호를 산책 기록에서도 지운다 */
+export function clearWalk(w, cells) { const off = new Set(cells); return { ...w, out: { ...w.out, grown: w.out.grown.filter((x) => !off.has(x.cell)), seeds: w.out.seeds.map((s) => (off.has(s.cell) ? { ...s, cell: null } : s)) } }; }
+/** 저장이 깨졌거나 옛 모양일 때 쓸 수 있는 것만 살린다 */
+export function mend(x) {
+  const e = emptyGarden(), o = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), n = (v) => (Number.isFinite(v) && v >= 0 ? v : 0), g = o(x), pick = (v, ok) => Object.fromEntries(Object.entries(o(v)).filter(([, y]) => ok(y)));
+  const life = o(g.life), num = (v) => Number.isFinite(v) && v > 0;
+  return { ...e, beds: Object.fromEntries(Object.entries(pick(g.beds, (b) => num(b?.growth) && /^\d{4}-\d\d-\d\d$/.test(b.last))).filter(([k]) => /^[0-9a-f]{15}$/.test(k)).map(([k, b]) => [k, { ...b, growth: Math.min(RULES.max, b.growth), met: pick(b.met, num) }])), spots: Object.fromEntries(Object.entries(o(g.spots)).filter(([k]) => /^[0-9a-f]{15}$/.test(k))), pots: Array.isArray(g.pots) ? g.pots.filter((p) => FLOWERS.some((f) => f.id === p?.id)) : [], met: Object.fromEntries(Object.entries(pick(g.met, num)).filter(([k]) => FLOWERS.some((f) => f.id === k))), sun: Math.floor(n(g.sun)), xp: Math.floor(n(g.xp)), days: pick(g.days, (d) => d && Array.isArray(d.beds) && Number.isFinite(d.ms) && Number.isFinite(d.seeds)), claimed: o(g.claimed), seen: o(g.seen), decor: pick(g.decor, (v) => v === 1 || v === 2), life: { walks: n(life.walks), m: n(life.m), ms: n(life.ms), slow: n(life.slow), months: o(life.months) } };
+}
+export const mendWalks = (l) => (Array.isArray(l) ? l.filter((w) => w && typeof w.id === 'string' && Number.isFinite(w.startedAt) && Number.isFinite(w.distanceM) && Number.isFinite(w.movingMs) && Number.isFinite(w.totalMs) && Array.isArray(w.splits) && Array.isArray(w.out?.seeds) && Array.isArray(w.out?.grown)) : []);

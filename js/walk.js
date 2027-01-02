@@ -2,10 +2,10 @@
 import { Tracker, replay } from './core/track.js';
 import { RideGuard } from './core/guard.js';
 import { RULES, dayKey, plant, seedsFor, today } from './core/garden.js';
-import { S, addChunk, addWalk, clearActive, rawOf, saveActive, saveGarden } from './store.js';
+import { S, addChunk, rawOf, saveActive, saveWalk } from './store.js';
 import { lang, t } from './i18n.js';
 const h3 = globalThis.h3;
-let trk = null, guard = new RideGuard(), watch = null, lock = null, tick = null, buf = [], chunk = 0, lastFix = null, fixes = 0, seeds = 0, cells = new Map(), ride = false, offSteps = null, saving = Promise.resolve();
+let trk = null, guard = new RideGuard(), watch = null, lock = null, tick = null, buf = [], chunk = 0, lastFix = null, pts = [], seeds = 0, cells = new Map(), ride = false, offSteps = null, saving = Promise.resolve();
 const subs = new Set(); export const onWalk = (f) => { subs.add(f); return () => subs.delete(f); };
 const emit = () => { const v = live(); subs.forEach((f) => f(v)); };
 export const isWalking = () => !!trk;
@@ -26,7 +26,7 @@ function say(k, v) { if (!S.app.set.voice || !('speechSynthesis' in window)) ret
 async function steps(g) {
   const M = window.DeviceMotionEvent; if (!M) return;
   try { if (M.requestPermission && (await M.requestPermission()) !== 'granted') return; } catch { return; }
-  let n = 0, mean = 9.8, fast = 0, up = false, last = 0, prev = 0;
+  offSteps?.(); let n = 0, mean = 9.8, fast = 0, up = false, last = 0, prev = 0;
   const f = (e) => {
     const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
     const now = Date.now(), dt = Math.min(0.2, (now - prev) / 1000), v = Math.hypot(a.x, a.y ?? 0, a.z ?? 0); prev = now; g.counting = true;
@@ -37,20 +37,21 @@ async function steps(g) {
   offSteps = () => { window.removeEventListener('devicemotion', f); clearInterval(i); };
 }
 const keepOn = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch { lock = null; } };
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (trk) void keepOn(); } else flush(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (watch !== null) void keepOn(); } else flush(); });
 window.addEventListener('pagehide', () => flush());
 
 export const locate = () => new Promise((ok, no) => { if (!navigator.geolocation) return no({ code: 2 }); navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }), no, { enableHighAccuracy: true, timeout: 15_000, maximumAge: 5000 }); });
 function listen() {
   if (watch !== null) return; void keepOn();
   watch = navigator.geolocation.watchPosition((p) => { const c = p.coords, n = Date.now(), at = Math.abs(n - p.timestamp) < 60_000 ? Math.round(p.timestamp) : n; take({ t: at, lat: c.latitude, lon: c.longitude, acc: c.accuracy }); }, () => emit(), { enableHighAccuracy: true, maximumAge: 0, timeout: 30_000 });
-  tick ??= setInterval(emit, 1000);
 }
+/** 쉬는 동안에는 위치를 받지 않는다 */
+function deafen() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; offSteps?.(); offSteps = null; void lock?.release?.(); lock = null; }
 function take(s) {
-  if (!trk) return;
-  lastFix = s; fixes++; buf.push(s); if (buf.length >= 5) flush();
+  if (!trk || trk.pausedAt !== null) return;
+  lastFix = s; pts.push(s); buf.push(s); if (buf.length >= 5) flush();
   trk.add(s); passCell(s);
-  if (!ride && trk.pausedAt === null) { const from = guard.add(s); if (from !== null) { void stopRide(from); return; } }
+  if (!ride && trk.pausedAt === null) { const from = guard.add(s); if (from !== null) { stopRide(from); return; } }
   const sum = trk.summary(s.t), base = today(S.garden, dayKey(S.active.startedAt)).ms, n = seedsFor(base + sum.movingMs);
   if (n > seeds) { seeds = n; chime([784, 988, 1175]); buzz(220); say(n >= RULES.seedsPerDay ? 'v_full' : 'v_seed', { n }); }
   emit();
@@ -60,16 +61,16 @@ function passCell(s) { const d = trk.dist - lastM; lastM = trk.dist; lastCell = 
 export const hiddenSet = () => new Set(S.app.hidden.flat());
 function flush() { if (!buf.length || !S.active) return saving; const b = buf; buf = []; saving = saving.then(() => addChunk(S.active?.id, chunk++, b)); return saving; }
 const note = (type, at) => { S.active.events.push({ type, t: at }); return saveActive(S.active); };
-async function stopRide(from) {
-  const at = Math.max(from, S.active.startedAt + 1, (S.active.events.at(-1)?.t ?? 0) + 1); ride = true; guard.clear();
-  await flush(); await saving; await note('pause', at);
-  trk = replay(S.active.startedAt, Date.now(), await rawOf(S.active.id), S.active.events, S.active.auto); lastM = trk.dist;
+function stopRide(from) {
+  const at = Math.max(from, S.active.startedAt + 1, (S.active.events.at(-1)?.t ?? 0) + 1); ride = true; guard.clear(); deafen();
+  void note('pause', at); void flush();
+  trk = replay(S.active.startedAt, Date.now(), pts, S.active.events, S.active.auto); lastM = trk.dist;
   buzz([200, 120, 200]); chime([523, 392]); say('v_ride'); emit();
 }
 export function live() {
   if (!trk) return null;
   const n = Date.now(), s = trk.summary(n);
-  return { ...s, mode: S.active.mode, seeds, ride, beds: [...cells.values()].filter((m) => m >= RULES.minCellM).length, here: lastFix, route: trk.route, signal: !lastFix ? 'find' : n - lastFix.t > 15_000 ? 'lost' : lastFix.acc > 25 ? 'weak' : 'good' };
+  return { ...s, mode: S.active?.mode ?? 'walk', seeds, ride, beds: [...cells.values()].filter((m) => m >= RULES.minCellM).length, here: lastFix, route: trk.route, signal: !lastFix ? 'find' : n - lastFix.t > 15_000 ? 'lost' : lastFix.acc > 25 ? 'weak' : 'good' };
 }
 /** 버튼을 누른 순간에 부른다. 거절되면 이유를 돌려준다: 'denied' | 'none' | null */
 export async function begin(mode) {
@@ -80,31 +81,29 @@ export async function begin(mode) {
   const at = Date.now();
   trk = new Tracker(at, S.app.set.auto); seeds = seedsFor(today(S.garden, dayKey(at)).ms);
   await saveActive({ id: `${at.toString(36)}${Math.random().toString(36).slice(2, 6)}`, mode, startedAt: at, auto: S.app.set.auto, events: [], south: first.lat < 0 });
-  listen(); say('v_start'); emit(); return null;
+  listen(); tick ??= setInterval(emit, 1000); say('v_start'); emit(); return null;
 }
-function reset() { buf = []; chunk = 0; lastFix = null; fixes = 0; cells = new Map(); ride = false; lastM = 0; }
-export function pause() { if (!trk || trk.pausedAt !== null) return; const at = Date.now(); trk.pause(at); void note('pause', at); say('v_pause'); emit(); }
-export function resume() { if (!trk) return; wakeSound(); const at = Date.now(); trk.resume(at); guard.clear(); ride = false; lastM = trk.dist; void note('resume', at); say('v_resume'); emit(); }
+function reset() { buf = []; chunk = 0; lastFix = null; pts = []; cells = new Map(); ride = false; lastM = 0; }
+export function pause() { if (!trk || trk.pausedAt !== null) return; const at = Date.now(); trk.pause(at); deafen(); void flush(); void note('pause', at); say('v_pause'); emit(); }
+export function resume() { if (!trk || trk.pausedAt === null) return; wakeSound(); guard = new RideGuard(); void steps(guard); listen(); tick ??= setInterval(emit, 1000); const at = Date.now(); trk.resume(at); ride = false; lastM = trk.dist; void note('resume', at); say('v_resume'); emit(); }
 export function setMode(m) { if (S.active) { S.active.mode = m; void saveActive(S.active); emit(); } }
-function stop() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; clearInterval(tick); tick = null; offSteps?.(); offSteps = null; void lock?.release?.(); lock = null; trk = null; }
+function stop() { deafen(); clearInterval(tick); tick = null; trk = null; }
 /** 창이 닫혔다가 다시 열렸을 때. 마지막 신호까지의 기록을 되살려 쉬는 상태로 둔다 */
 export async function recover() {
   const a = S.active; if (!a || trk) return false;
-  const raw = await rawOf(a.id), end = raw.at(-1)?.t ?? a.startedAt; reset(); chunk = Math.ceil(raw.length) + 1000;
+  const raw = await rawOf(a.id), end = raw.at(-1)?.t ?? a.startedAt; reset(); pts = raw; chunk = raw.length + 1000;
   const e = a.events.at(-1); if (e?.type !== 'pause') await note('pause', Math.max(end, e?.t ?? 0) + 1);
   trk = replay(a.startedAt, Date.now(), raw, a.events, a.auto); lastFix = raw.at(-1) ?? null;
   const hid = hiddenSet(); trk.route.forEach((p, i) => { const b = trk.route[i - 1]; if (!b || b.seg !== p.seg || p.m < RULES.hideEndsM) return; const c = h3.latLngToCell(p.lat, p.lon, RULES.cellRes); if (!hid.has(c)) cells.set(c, (cells.get(c) ?? 0) + p.m - b.m); }); lastM = trk.dist;
   seeds = seedsFor(today(S.garden, dayKey(a.startedAt)).ms + trk.moving); return true;
 }
-export async function goOn() { if (!trk) return; guard = new RideGuard(); await steps(guard); listen(); resume(); }
 export async function finish() {
   const a = S.active; if (!a || !trk) return null;
-  await flush(); await saving;
   const ev = a.events.at(-1), end = ev?.type === 'pause' ? Math.max(ev.t, a.startedAt + 1) : Date.now();
-  const k = replay(a.startedAt, end, await rawOf(a.id), a.events, a.auto), s = k.summary(end);
+  const k = replay(a.startedAt, end, pts, a.events, a.auto), s = k.summary(end);
   stop();
   const walk = { id: a.id, mode: a.mode, startedAt: a.startedAt, endedAt: end, distanceM: Math.round(s.distanceM), movingMs: Math.round(s.movingMs), activeMs: s.activeMs, totalMs: s.totalMs, splits: s.splits };
   const { garden, out } = plant(h3, S.garden, { ...walk, route: k.route, south: a.south }, hiddenSet());
-  await saveGarden(garden); await addWalk({ ...walk, out }, k.route.map((p) => [+p.lat.toFixed(6), +p.lon.toFixed(6), p.seg])); await clearActive();
+  buf = []; await saving; await saveWalk(garden, { ...walk, out }, k.route.map((p) => [+p.lat.toFixed(6), +p.lon.toFixed(6), p.seg])); pts = [];
   say('v_end'); emit(); return a.id;
 }
