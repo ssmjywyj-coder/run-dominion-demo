@@ -3,7 +3,8 @@ import { LANGS, clock, day, guess, km, lang, mmss, num, setLang, span, t } from 
 import { DECOR, FIRSTS, MARKS, RULES, buyDecor, claim, claimKey, clearArea, dailyTasks, dayKey, daysOf, hideCells, levelOf, lifeOf, moveDecor, stageOf, taskHave, today, weeks } from './core/garden.js';
 import { FLOWERS, seasonOf } from './core/flowers.js';
 import { bedSvg, decorSvg, flowerSvg, gardenSvg, logoSvg, potSvg, sceneSvg, seedSvg, stageSvg, sunSvg } from './core/flora.js';
-import { gardenBounds, makeMap } from './map.js';
+import { makeMap } from './map.js';
+import { gardenBounds } from './core/mapdata.js';
 import { begin, finish, goOn, isWalking, live, locate, onWalk, pause, recover, resume, setMode } from './walk.js';
 import { boundsOf } from './core/geo.js';
 const VERSION = '1.0.0', h3 = globalThis.h3;
@@ -67,7 +68,7 @@ SCREENS.map = {
     return `<div class="mapwrap"><div class="maparea"><div class="mapbox" id="map"></div><div class="maptop"><h1>${n ? t('m_total', { n }) : t('m_empty_t')}</h1><p class="sub">${full ? t('m_today_full') : n || d.ms ? t('m_today', { min: Math.floor(d.ms / 60_000), s: d.seeds, b: d.beds.length }) : t('m_empty_b')}</p></div><div class="fab"><button data-act="legend" aria-label="${t('m_legend')}">${ic('help')}</button><button data-act="here" aria-label="${t('m_here')}">${ic('here')}</button></div></div><div class="sheet">${w ? btn(t('walking_bar'), 'to-walk') : `<div class="seg">${['walk', 'slow'].map((m) => `<button data-act="mode" data-k="${m}" aria-pressed="${m === mode}">${t(m)}</button>`).join('')}</div>${btn(t(mode === 'slow' ? 'go_slow' : 'go'), 'begin')}`}</div></div>`;
   },
   on: () => {
-    const b = focusBed ? boundsOf(h3.cellToBoundary(focusBed).map(([lat, lon]) => ({ lat, lon }))) : gardenBounds(S.garden); focusBed = null;
+    const b = focusBed ? boundsOf(h3.cellToBoundary(focusBed).map(([lat, lon]) => ({ lat, lon }))) : gardenBounds(h3, S.garden); focusBed = null;
     map = makeMap($('#map'), { garden: S.garden, here, fit: b, pad: { top: 110, bottom: 60, left: 40, right: 40 }, onBed: openBed, onNoTiles: () => toast(t('m_notile')), onSketch: () => toast(t('e_gl')) });
     const m = map; void navigator.permissions?.query({ name: 'geolocation' }).then(async (q) => { if (q.state !== 'granted' || here) return; try { here = await locate(); if (m === map) { m.set({ here }); if (!b) m.go(here); } } catch { /* 못 찾으면 그대로 둔다 */ } }, () => {});
   },

@@ -52,15 +52,16 @@ export const seedSvg = (on) => wrap(30, 30, `<path d="M0 11C-9 7-8-5 0-12C8-5 9 
 export const sunSvg = () => wrap(24, 24, `<g stroke="#E39A12" stroke-width="2" stroke-linecap="round">${Array.from({ length: 8 }, (_, i) => `<path d="M0-8.4V-10.4" transform="rotate(${i * 45})"/>`).join('')}</g>${dot(5.6, '#FFC933')}${dot(3.4, '#FFE08A', -1, -1)}`, -12, -12);
 
 // ── 꽃밭 ──
-const mound = (x, y, w, h) => `<ellipse cx="${x}" cy="${y + 5}" rx="${w}" ry="${h}" fill="#86BF83" opacity=".55"/><ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="#C79F7C"/><ellipse cx="${x}" cy="${y - 3}" rx="${w - 5}" ry="${h - 4}" fill="#D8B592"/>`;
-/** kinds: 이 꽃밭에 심은 꽃. 없으면 민들레와 토끼풀로 채운다 */
-export function bed(x, y, w, h, stage, kinds, seed = 1) {
+export const mound = (x, y, w, h) => `<ellipse cx="${x}" cy="${y + 5}" rx="${w}" ry="${h}" fill="#86BF83" opacity=".55"/><ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="#C79F7C"/><ellipse cx="${x}" cy="${y - 3}" rx="${w - 5}" ry="${h - 4}" fill="#D8B592"/>`;
+/** 꽃밭에 놓을 것들. kinds: 이 꽃밭에 심은 꽃. 없으면 민들레와 토끼풀로 채운다. 뒤쪽부터 차례로 */
+export function bedItems(x, y, w, h, stage, kinds, seed = 1) {
   const R = rng(seed), ks = kinds.length ? kinds : ['dandelion', 'clover'], n = [0, 7, 11, 18, 40][stage], o = [];
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.399, d = Math.sqrt((i + 0.5) / n), px = x + Math.cos(a) * d * (w - 16), py = y - 3 + Math.sin(a) * d * (h - 9), k = ks[Math.floor(R() * ks.length)];
-    o.push([py, stage === 1 ? sprout(px, py - 4, 1.2) : stage === 2 ? `<path d="M${n1(px)} ${n1(py)}V${n1(py - 15)}" stroke="#5BA36C" stroke-width="2"/>${bud(k, px, py - 17, 1.1)}` : stem(k, px, py, 20 + R() * 20, 0.8 + R() * 0.32, (R() - 0.5) * 8)]);
-  }
-  return mound(x, y, w, h) + o.sort((p, q) => p[0] - q[0]).map((v) => v[1]).join('');
+  for (let i = 0; i < n; i++) { const a = i * 2.399, d = Math.sqrt((i + 0.5) / n); o.push({ x: x + Math.cos(a) * d * (w - 16), y: y - 3 + Math.sin(a) * d * (h - 9), k: ks[Math.floor(R() * ks.length)], h: 20 + R() * 20, s: 0.8 + R() * 0.32, lean: (R() - 0.5) * 8 }); }
+  return o.sort((p, q) => p.y - q.y);
+}
+export const budStem = (k, x, y) => `<path d="M${n1(x)} ${n1(y)}V${n1(y - 15)}" stroke="#5BA36C" stroke-width="2"/>${bud(k, x, y - 17, 1.1)}`;
+export function bed(x, y, w, h, stage, kinds, seed = 1) {
+  return mound(x, y, w, h) + bedItems(x, y, w, h, stage, kinds, seed).map((i) => (stage === 1 ? sprout(i.x, i.y - 4, 1.2) : stage === 2 ? budStem(i.k, i.x, i.y) : stem(i.k, i.x, i.y, i.h, i.s, i.lean))).join('');
 }
 export const bedSvg = (stage, kinds, seed) => wrap(200, 104, bed(100, 68, 92, 28, stage, kinds, seed));
 export const pot = (x, y, k) => `${stem(k, x, y - 18, 30, 1.15, 2)}<path d="M${x - 17} ${y - 22}H${x + 17}L${x + 12} ${y + 8}H${x - 12}Z" fill="#E58F6B"/><rect x="${x - 20}" y="${y - 26}" width="40" height="9" rx="3" fill="#F0A27F"/>`;
@@ -105,12 +106,15 @@ export function pathScene(season = 'spring', full = false) {
 export const sceneSvg = (season, full, slice = 'xMidYMax') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" preserveAspectRatio="${slice} slice" aria-hidden="true">${pathScene(season, full)}</svg>`;
 /** 내 정원(390×430): 꽃밭 세 곳, 화분 세 개, 놓은 꾸미기. beds: {stage, kinds} */
 export const PLACES = { fence: [136, 392, 0.95], bench: [300, 338, 0.9], birdhouse: [356, 204, 0.9], lantern: [238, 312, 0.9], pond: [54, 366, 1.3], mailbox: [28, 176, 0.85], windmill: [330, 142, 1.15], wateringcan: [60, 418, 0.8], arch: [268, 128, 1], swing: [150, 128, 0.85], beehive: [34, 290, 0.8], parasol: [358, 344, 0.9] };
+const GROUND = `<defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDEBF3"/><stop offset=".3" stop-color="#EEF8EE"/></linearGradient></defs><rect width="390" height="430" fill="url(#gs)"/><path d="M0 96C70 68 150 70 216 86S330 96 390 72V430H0Z" fill="#C9E7C0"/><path d="M0 134C110 96 250 126 390 106V430H0Z" fill="#B5DCAD"/><path d="M196 430C176 390 236 366 214 322S176 268 206 224S236 160 216 112" fill="none" stroke="#FBF1DC" stroke-width="22" stroke-linecap="round"/>`;
+export const BEDS = [[112, 212, 92, 30], [300, 250, 76, 25], [136, 300, 76, 24]], POTS = [246, 292, 338];
+export const gardenBack = () => GROUND;
 export function gardenScene(beds, pots, decor) {
-  const spots = [[112, 212, 92, 30], [300, 250, 76, 25], [136, 296, 76, 24]];
+  const spots = BEDS;
   const items = beds.slice(0, 3).map((b, i) => [spots[i][1], bed(...spots[i], b.stage, b.kinds, i + 3)]);
   for (const id of decor) { const [x, y, s] = PLACES[id]; items.push([y, decorAt(id, x, y, s)]); }
-  pots.slice(0, 3).forEach((k, i) => items.push([392 + i, pot(246 + i * 46, 392 + (i % 2) * 4, k)]));
-  return `<defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDEBF3"/><stop offset=".3" stop-color="#EEF8EE"/></linearGradient></defs><rect width="390" height="430" fill="url(#gs)"/><path d="M0 96C70 68 150 70 216 86S330 96 390 72V430H0Z" fill="#C9E7C0"/><path d="M0 134C110 96 250 126 390 106V430H0Z" fill="#B5DCAD"/><path d="M196 430C176 390 236 366 214 322S176 268 206 224S236 160 216 112" fill="none" stroke="#FBF1DC" stroke-width="22" stroke-linecap="round"/>${items.sort((a, b) => a[0] - b[0]).map((x) => x[1]).join('')}`;
+  pots.slice(0, 3).forEach((k, i) => items.push([392 + i, pot(POTS[i], 392 + (i % 2) * 4, k)]));
+  return `${GROUND}${items.sort((a, b) => a[0] - b[0]).map((x) => x[1]).join('')}`;
 }
 export const gardenSvg = (b, p, d, label) => wrap(390, 430, gardenScene(b, p, d), 0, 0, label);
 /** 앱 그림(아이콘): 꽃잎 한 장이 발자국처럼 이어지는 길 위의 꽃 */
