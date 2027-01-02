@@ -1,14 +1,14 @@
-# Name (29/30)
-Petalpace: Walk & Grow Garden
+# Name (26/30)
+Petalpace: Slow Run Garden
 
-## Subtitle (28/30)
-Flowers bloom where you walk
+## Subtitle (29/30)
+Flowers bloom as you slow-run
 
-## Short description (68/80)
-Flowers bloom along your walks and grow fuller each time you return.
+## Short description (75/80)
+Run slowly and flowers bloom along your route, fuller each time you return.
 
 ## Full description
-Flowers bloom where you walk.
+Flowers bloom where you slow-run.
 
 When you finish a walk, flowers appear along your path on the map and the places you passed become flower beds. Walk the same way on another day and sprouts grow into buds, flowers and full bloom.
 
