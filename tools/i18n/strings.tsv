@@ -1,4 +1,4 @@
-name|꼬순마을|Wagglewood|ワグルウッド|摇尾村
+name|꼬순마을|Kkosoon Village|コスンむら|摇尾村
 tagline|강아지와 걸으면 마을이 자라요|Walk with your pup and watch a village grow|わんことおさんぽ、村がそだつ|和小狗散步，村子慢慢长大
 start|시작하기|Get started|はじめる|开始
 title_note|실제로 걸은 길만 기록해요. 기록은 이 기기 안에만 있어요.|Only real walks count. Your records stay on this device.|実際に歩いた道だけを記録します。記録はこの端末の中だけにあります。|只记录真正走过的路，记录只保存在这台设备里。
@@ -120,7 +120,7 @@ w_crash|산책 기록이 잠시 멈췄어요|Your walk was interrupted|おさん
 w_crashd|그때까지의 기록은 남아 있어요. 멈춰 있던 시간은 빼고 이어 걸을 수 있어요.|Everything up to then is safe. You can carry on, and the gap won't be counted.|それまでの記録は残っています。止まっていた時間をのぞいて続けられます。|之前的记录还在。可以接着走，中断的时间不计算。
 w_cont|이어서 걷기|Carry on|続けて歩く|继续散步
 w_stopat|여기서 끝내고 저장|End here and save|ここで終えて保存|到此结束并保存
-say_start|{dog^과,와} 산책을 시작해요.|Your walk with {dog} begins.|{dog}とのおさんぽを始めます。|和{dog}的散步开始了。
+say_start|산책을 시작해요.|Your walk begins.|おさんぽを始めます。|散步开始了。
 say_pause|잠깐 쉬어요.|Taking a break.|ひとやすみします。|休息一下。
 say_resume|다시 걸어요.|Walking again.|また歩きます。|继续走。
 say_km|{n}킬로미터 걸었어요.|You have walked {n} kilometres.|{n}キロ歩きました。|走了{n}公里。
@@ -415,3 +415,29 @@ set_info|지도 © OpenFreeMap © OpenMapTiles, 데이터 © OpenStreetMap 기�
 full|저장 공간이 가득 찼어요. 오래된 산책의 길 그림부터 줄였어요.|Storage is full, so the oldest route drawings were removed.|保存容量がいっぱいです。古いおさんぽの道の絵から減らしました。|存储空间已满，已先删去较早散步的路线图。
 nosave|이 브라우저에서는 저장할 수 없어요. 창을 닫으면 기록이 사라져요.|This browser can't save data. Your records will be lost when you close it.|このブラウザでは保存できません。閉じると記録が消えます。|此浏览器无法保存，关闭后记录会消失。
 n_helpb|돕기|Help|手伝う|帮忙
+w_screen_app|화면을 꺼도 계속 기록돼요. 주머니에 넣고 편하게 걸어 주세요.|Recording goes on with the screen off. Pop your phone away and enjoy the walk.|画面を消しても記録は続きます。しまって気楽に歩いてください。|屏幕关闭也会继续记录，把手机收好轻松走吧。
+deny_app|설정 열기를 누르고 위치를 '앱을 사용하는 동안'과 '정확한 위치'로 바꿔 주세요.|Tap Open settings, then allow location "While using the app" and turn on precise location.|「設定を開く」を押して、位置情報を「このAppの使用中」、正確な位置情報をオンにしてください。|请点“打开设置”，把位置设为“使用App期间”并打开精确位置。
+open_set|설정 열기|Open settings|設定を開く|打开设置
+set_voiced_app|1km마다, 새 선물이 생길 때 말해 줘요.|Speaks each km and when something new arrives.|1kmごとと、新しいおくりものの時に話します。|每公里和有新礼物时播报。
+set_vibd_app|소식이 있을 때 짧게 떨려요.|A short buzz when there is news.|お知らせのときに短くふるえます。|有消息时短促振动。
+set_link|알림, 건강 앱, 워치|Alerts, health app and watch|お知らせ・健康アプリ・ウォッチ|提醒、健康应用和手表
+set_alert|마을 잔치 알림|Village party alerts|村のお祭りのお知らせ|村庄聚会提醒
+set_alertd|잔치를 함께하기로 했을 때만, 1시간 전과 시작할 때 알려 줘요.|Only when you have joined: one hour before and at the start.|参加したときだけ、1時間前と開始時にお知らせします。|仅在你参加时，提前1小时和开始时提醒。
+set_health|건강 앱 연결|Connect health app|健康アプリとつなぐ|连接健康应用
+set_healthd|산책을 건강 앱에 저장하고, 걷는 동안의 심박수를 일기에 보여 줘요. 밖으로 보내지 않아요.|Saves walks to your health app and shows heart rate in your diary. Nothing is sent out.|おさんぽを健康アプリに保存し、歩いた間の心拍数を日記に表示します。外へは送りません。|把散步保存到健康应用，并在日记中显示心率。不会发送出去。
+set_health_no|건강 앱 권한을 받지 못했어요. 휴대폰 설정에서 켤 수 있어요.|Health permission wasn't granted. You can turn it on in your phone settings.|健康アプリの許可がありません。端末の設定でオンにできます。|未获得健康应用权限，可在手机设置中开启。
+set_alert_no|알림 권한이 필요해요. 휴대폰 설정에서 켤 수 있어요.|Notifications need permission. You can turn them on in your phone settings.|お知らせの許可が必要です。端末の設定でオンにできます。|需要通知权限，可在手机设置中开启。
+set_watch|워치|Watch|ウォッチ|手表
+wt_ready|연결됐어요. 워치로 걸은 산책도 일기에 들어와요.|Connected. Walks from your watch come into your diary.|つながっています。ウォッチのおさんぽも日記に入ります。|已连接，手表记录的散步也会进入日记。
+wt_no_app|워치에도 꼬순마을을 설치해 주세요.|Please install Kkosoon Village on your watch.|ウォッチにコスンむらを入れてください。|请在手表上安装摇尾村。
+wt_unpaired|연결된 워치가 없어요.|No watch is paired.|つながっているウォッチはありません。|没有已配对的手表。
+wt_unsupported|이 휴대폰에서는 워치를 쓸 수 없어요.|Watches aren't supported on this phone.|この端末ではウォッチを使えません。|这部手机不支持手表。
+wt_in|워치 산책이 일기에 들어왔어요.|A walk from your watch is in your diary.|ウォッチのおさんぽが日記に入りました。|手表的散步已写进日记。
+y_heart|심박수 평균 {a} · 최고 {b}|Heart rate avg {a} · max {b}|心拍数 平均{a} · 最大{b}|心率 平均{a} · 最高{b}
+y_cad|1분에 {n}걸음|{n} steps per minute|1分に{n}歩|每分钟{n}步
+al_soon|1시간 뒤 마을 잔치가 열려요|The village party starts in an hour|1時間後に村のお祭りが始まります|村庄聚会1小时后开始
+al_soond|편한 신발을 신고 천천히 준비해요. 쉬어도 괜찮아요.|Comfy shoes on, no hurry. Resting is fine too.|歩きやすい靴で、ゆっくり準備しましょう。お休みでも大丈夫。|穿上舒服的鞋慢慢准备，休息也没关系。
+al_now|마을 잔치가 시작됐어요|The village party has started|村のお祭りが始まりました|村庄聚会开始了
+al_nowd|편한 속도로 걸으면 등불이 달려요.|Lanterns go up as you walk at your own pace.|自分のペースで歩くと灯りがともります。|按自己的步调走，灯笼就会挂起来。
+set_wiped_app|건강 앱에 저장한 운동은 건강 앱에서, 워치에 남은 기록은 워치에서 앱을 지워야 사라져요.|Workouts saved to your health app must be deleted there. Walks still on your watch go when you remove the app from the watch.|健康アプリに保存したワークアウトは健康アプリで削除してください。ウォッチに残った記録は、ウォッチからアプリを削除すると消えます。|保存到健康应用的体能训练请在健康应用中删除。手表里剩下的记录，从手表删除应用后消失。
+set_wipe_no|지우지 못했어요. 앱을 다시 켜고 한 번 더 해 주세요.|Couldn't delete. Please restart the app and try again.|削除できませんでした。アプリを開き直してもう一度お試しください。|未能删除，请重新打开应用再试一次。

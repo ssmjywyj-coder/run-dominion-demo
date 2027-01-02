@@ -27,7 +27,7 @@ X={
 
 광고와 결제가 없어요. 만 14세 이상만 쓸 수 있어요. 이웃과 강아지 친구는 모두 게임 속 가상 친구예요.
 한국어, 영어, 일본어, 중국어(간체·번체)를 지원해요.'''),
-'en':dict(L=('Name','Subtitle','Short description','Full description','Keywords'),n='Wagglewood',s='Walk your pup, grow a village',b='Take real walks with a cartoon pup. Houses, trees and playgrounds appear.',
+'en':dict(L=('Name','Subtitle','Short description','Full description','Keywords'),n='Kkosoon Village',s='Walk your pup, grow a village',b='Take real walks with a cartoon pup. Houses, trees and playgrounds appear.',
  k='dog,walk,walking,puppy,village,cozy,diary,cute,pet,map,gps,stroll,town,decorate,relaxing,corgi,shiba',
  l='''Your pup is already waiting by the door.
 
@@ -52,7 +52,7 @@ YOUR LOCATION STAYS WITH YOU
 
 No ads and no purchases. For ages 14 and up. All neighbors and dog friends are fictional.
 Available in Korean, English, Japanese, and Simplified and Traditional Chinese.'''),
-'ja':dict(L=('名前','サブタイトル','短い紹介','詳しい紹介','キーワード'),n='ワグルウッド',s='わんことのおさんぽで育つ村',b='わんこと実際に歩くと、歩いた分だけ村に家や木、遊び場ができます。',
+'ja':dict(L=('名前','サブタイトル','短い紹介','詳しい紹介','キーワード'),n='コスンむら',s='わんことのおさんぽで育つ村',b='わんこと実際に歩くと、歩いた分だけ村に家や木、遊び場ができます。',
  k='犬,散歩,お散歩,ウォーキング,わんこ,子犬,村づくり,癒し,日記,かわいい,地図,GPS,のんびり,コーギー,柴犬,プードル',
  l='''今日もわんこが玄関で待っています。
 

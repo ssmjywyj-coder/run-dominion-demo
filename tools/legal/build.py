@@ -27,8 +27,8 @@ def page(kind):
     b=['<nav>'+''.join(f'<a href="{f}.html#{l}"'+(' aria-current="page"' if f==kind else '')+f'>{t}</a>' for f,t in zip(K,d['nav']))+'</nav>',f'<h1>{n} {d["nav"][K.index(kind)]}</h1>'+('' if kind=='support' else f'<p>{d["eff"]}: {EFF}</p>')]
     if kind=='privacy':
       R=list(d['rows'])
-      if app: R[0]=(R[0][0],R[0][1],d['app_geo']);R[1]=d['app_step'];R+=d['app_rows']
-      S=[p(d['sum']),tab(d['th'],R),tab(d['th2'],d['out']+([] if app else d['web_out']))+p(d['app_outnote' if app else 'outnote']),p(d['noad']),p(d['noiap']),p(d['keep'])+p(keep),p(d['kid']),p(d['right']),p(d['safe']),''.join(f'<h3>{a}</h3>'+p(c) for a,c in d['reg'])+p(d['other']),p(d['contact']),p(d['chg'])]
+      if app: R[0]=(R[0][0],R[0][1],d['app_geo']);R[1]=d['app_step'];R+=d['app_rows']+[d['app_watch']]
+      S=[p(d['sum']),tab(d['th'],R),tab(d['th2'],d['out']+(d['app_out'] if app else d['web_out']))+p(d['app_outnote' if app else 'outnote'])+(p(d['app_wnote']) if app else ''),p(d['noad']),p(d['noiap']),p(d['keep'])+p(keep),p(d['kid']),p(d['right']),p(d['safe']),''.join(f'<h3>{a}</h3>'+p(c) for a,c in d['reg'])+p(d['other']),p(d['contact']),p(d['chg'])]
       b+=[f'<h2>{h}</h2>{s}' for h,s in zip(d['h'],S)]
     elif kind=='terms': b+=[f'<h2>{i}. {h}</h2>'+p(save if s=='*save' else s) for i,(h,s) in enumerate(d['t'],1)]
     else: b+=[f'<h2>{q}</h2>'+p({'*save':save,'*stop':stop}.get(a,a)) for q,a in d['q']]+[f'<h2>{d["t"][-1][0]}</h2><p>{d["m"]}: {{MAIL}}</p>'+p(d['note'])]

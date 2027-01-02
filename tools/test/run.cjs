@@ -2,29 +2,13 @@
    쓰는 법: 맨 위 폴더에서 python3 -m http.server 8123 을 켠 뒤 node tools/test/run.cjs [그림 넣을 폴더] */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const out = process.argv[2] || 'shots', URL0 = process.env.URL0 || 'http://localhost:8123/index.html'; fs.mkdirSync(out, { recursive: true });
-const fake = () => {
-  let off = 0; const D0 = Date, real = D0.now.bind(D0);
-  class D1 extends D0 { constructor(...a) { a.length ? super(...a) : super(real() + off); } static now() { return real() + off; } }
-  const keepOff = () => sessionStorage.setItem('__off', off); off = +(sessionStorage.getItem('__off') || 0); window.Date = D1;
-  let cb = null, deny = false; const at = { lat: 37.5301, lon: 127.0502 }; try { Object.assign(at, JSON.parse(sessionStorage.getItem('__at'))); } catch {}
-  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647 - .5;
-  const pos = (n = 0) => ({ timestamp: D1.now(), coords: { latitude: at.lat + rnd() * n / 111195, longitude: at.lon + rnd() * n / 88000, accuracy: 6 } });
-  let motion = 'granted'; window.DeviceMotionEvent = class extends Event { static async requestPermission() { return motion; } };
-  window.__said = []; window.__buzz = 0;
-  const geo = { getCurrentPosition: (ok, no) => setTimeout(() => deny ? no({ code: 1 }) : ok(pos()), 20), watchPosition: (ok) => { cb = ok; return 1; }, clearWatch: () => { cb = null; } };
-  Object.defineProperty(navigator, 'geolocation', { value: geo }); Object.defineProperty(navigator, 'vibrate', { value: () => { window.__buzz++; return true; } });
-  Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [{ lang: 'ko-KR', localService: true }, { lang: 'en-US', localService: false }], speak: (u) => window.__said.push(u.text) } }); window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
-  window.__t = { deny: (x) => { deny = x; }, motion: (x) => { motion = x; }, skip: (ms) => { off += ms; keepOff(); }, set: (iso) => { off = new D0(iso).getTime() - real(); keepOff(); },
-    jump: (m) => { at.lat += m / 111195; cb?.(pos()); },
-    walk: async (sec, mps, dir = 90, slow = 0) => { for (let i = 0; i < sec; i++) { off += 1000; at.lat += Math.cos(dir * Math.PI / 180) * mps / 111195; at.lon += Math.sin(dir * Math.PI / 180) * mps / (111195 * Math.cos(at.lat * Math.PI / 180)); cb?.(pos(2)); if (slow && i % slow === 0) await new Promise((r) => setTimeout(r, 1050)); } keepOff(); sessionStorage.setItem('__at', JSON.stringify(at)); } };
-};
-const style = JSON.stringify({ version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#fff' } }] });
+const { fake, style } = require('./fake.cjs');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), errs = globalThis.__errs = [], bad = [], hosts = new Set(); let fails = 0;
   const ok = (n, c, x = '') => { console.log(c ? 'OK  ' : 'FAIL', n, x); if (!c) fails++; };
   const open = async (o = {}) => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: o.locale || 'ko-KR', timezoneId: 'Asia/Seoul', hasTouch: true, isMobile: true }); await c.addInitScript(fake); await c.route(/openfreemap/, (r) => o.map === false ? r.abort() : r.fulfill({ contentType: 'application/json', body: style })); const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !(o.map === false && /ERR_FAILED/.test(m.text()))) errs.push(m.text()); }); p.on('request', (r) => { const h = new URL(r.url()).host; if (h) hosts.add(h); }); await p.goto(URL0); return p; };
   const shot = async (p, n) => { await p.waitForTimeout(350); await p.screenshot({ path: path.join(out, n + '.png') }); const c = await p.evaluate(() => [...document.querySelectorAll('button,b,h1,h2,h3,p,span,a')].filter((e) => e.getClientRects().length && !e.closest('.slots,.maplibregl-map,svg') && (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline' || (e.getBoundingClientRect().right > innerWidth + 1))).map((e) => e.textContent.slice(0, 40))); if (c.length) bad.push([n, c]); };
-  const tap = (p, s) => p.locator(s).first().click(), sv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('wagglewood.save.v1')));
+  const tap = (p, s) => p.locator(s).first().click(), sv = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('kkosoonvillage.save.v1')));
   const to = async (p, h) => { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(120); };
   const begin = async (p) => { await tap(p, '[data-a=begin]'); for (const k of ['age', 'terms', 'loc']) await tap(p, `[data-v=${k}]`); await tap(p, '[data-a=agree]'); };
 
@@ -58,11 +42,12 @@ const style = JSON.stringify({ version: 8, sources: {}, layers: [{ id: 'backgrou
   ok('하루 15km까지', s.walks[0].cap && Math.abs(s.today.m - 15000) < 2, `${s.walks[0].m} → ${s.today.m}`); ok('잔치 등불 100까지', s.party?.n === 100, s.party?.n); await to(p, 'party'); await shot(p, '45-party'); await to(p, 'town'); await p.waitForTimeout(800); await shot(p, '46-town-big'); await to(p, 'home'); await p.waitForTimeout(700); await shot(p, '47-home-spots');
   await p.evaluate(() => __t.set('2027-02-20T09:00:00+09:00')); await p.reload(); await p.waitForTimeout(300); const s2 = await sv(p); ok('오래 쉬어도 그대로', s2.townM === s.townM && Object.keys(s2.spots).length === Object.keys(s.spots).length); ok('잔치 끝 선물', s2.partyN === 1); await to(p, 'home'); await shot(p, '48-home-back');
   // 꾸미기
-  await p.evaluate(() => { const k = 'wagglewood.save.v1', x = JSON.parse(localStorage.getItem(k)); x.snack = 5000; localStorage.setItem(k, JSON.stringify(x)); }); await p.reload(); await to(p, 'shop'); for (const i of ['windmill', 'night', 'rainbow', 'frame', 'title', 'trail']) { await tap(p, `[data-a=buy][data-v=${i}]`); await tap(p, '[data-a=yes]'); } await shot(p, '49-shop'); await to(p, 'set'); await tap(p, '[data-a=zone]'); await p.waitForTimeout(200); ok('위치 숨기기', (await sv(p)).hidden.length === 1);
-  const [dl] = await Promise.all([p.waitForEvent('download'), tap(p, '[data-a=save]')]); ok('내려받기', dl.suggestedFilename() === 'wagglewood-data.json');
+  await p.evaluate(() => { const k = 'kkosoonvillage.save.v1', x = JSON.parse(localStorage.getItem(k)); x.snack = 5000; localStorage.setItem(k, JSON.stringify(x)); }); await p.reload(); await to(p, 'shop'); for (const i of ['windmill', 'night', 'rainbow', 'frame', 'title', 'trail']) { await tap(p, `[data-a=buy][data-v=${i}]`); await tap(p, '[data-a=yes]'); } await shot(p, '49-shop'); await to(p, 'set'); await tap(p, '[data-a=zone]'); await p.waitForTimeout(200); ok('위치 숨기기', (await sv(p)).hidden.length === 1);
+  const [dl] = await Promise.all([p.waitForEvent('download'), tap(p, '[data-a=save]')]); ok('내려받기', dl.suggestedFilename() === 'kkosoon-village-data.json');
   for (const l of ['en', 'ja', 'zh-Hans', 'zh-Hant']) { await to(p, 'set'); await tap(p, `.langs [data-v="${l}"]`); for (const h of ['home', 'set', 'town', 'pals', 'party', 'build', 'dog', 'gear', 'play', 'diary', 'quests', 'season', 'stamps', 'review', 'pick', `entry:${s.walks[0].id}`]) { await to(p, h); await shot(p, `L-${l}-${h.split(':')[0]}`); const left = await p.evaluate((x) => x === 'ja' || x.startsWith('zh') || x === 'en' ? (document.querySelector('#app').innerText.replace(/한국어|콩이/g, '').match(/[가-힣]+/g) || []) : [], l); if (left.length) ok(`${l} ${h} 한글 남음`, false, left.join()); } }
   for (const k of ['privacy', 'terms', 'support']) { await to(p, 'set'); const [q] = await Promise.all([p.context().waitForEvent('page'), p.locator(`main a[href^="${k}"]`).click()]); await q.waitForLoadState(); ok(k + ' 열림', /搖尾村/.test(await q.locator('h1:visible').innerText()), await q.locator('h1:visible').innerText()); await q.close(); }
-  await to(p, 'set'); await tap(p, '[data-a=wipe]'); await tap(p, '[data-a=yes]'); await p.waitForTimeout(200); ok('모두 지우기', !(await sv(p))?.dog);
+  const two = await p.context().newPage(); await two.goto(URL0); await two.waitForTimeout(200);
+  await to(p, 'set'); await tap(p, '[data-a=wipe]'); await tap(p, '[data-a=yes]'); await p.waitForTimeout(200); ok('모두 지우기', !(await sv(p))?.dog); await two.waitForTimeout(500); ok('다른 창이 지운 기록을 되살리지 않음', !(await sv(p))?.dog && await two.locator('[data-a=begin]').count() === 1); await two.close();
   // 지도 서버가 안 될 때
   const n = await open({ map: false, locale: 'en-US' }); await shot(n, '60-title-en'); await begin(n); await tap(n, '[data-a=adopt]'); await tap(n, '[data-a=go]'); await n.waitForSelector('#km'); await n.evaluate(() => __t.walk(900, 1.3, 60)); await n.waitForTimeout(1300); await shot(n, '61-nomap-walk'); await tap(n, '[data-a=end]'); await tap(n, '[data-a=yes]'); await n.waitForTimeout(300); ok('지도 없이도 기록', (await sv(n)).walks[0].items >= 4); await to(n, 'home'); await n.waitForTimeout(300); await shot(n, '62-nomap-home');
   const sm = await b.newContext({ viewport: { width: 320, height: 568 }, locale: 'en-US' }); const q = await sm.newPage(); await q.goto(URL0); await shot(q, '63-small');

@@ -14,7 +14,7 @@ class Walk {
   begin(s) { this.settle(s.t); this.base = { ...s }; this.raw = s; this.hop = null; this.est = { lat: s.lat, lon: s.lon, v: Math.max(3, s.acc) ** 2, t: s.t }; this.route.push({ lat: s.lat, lon: s.lon, t: s.t, m: this.m, seg: this.seg }); }
   add(s) {
     if (this.restAt !== null || s.t < this.at || s.t <= this.lastT || !Number.isFinite(s.lat) || !Number.isFinite(s.lon)) return;
-    this.lastT = s.t; this.n++; this.last = s;
+    this.lastT = s.t; this.n++; this.last = s; if (s.mock) this.mock = true;
     if (s.acc == null || s.acc < 0 || s.acc > RULE.acc) { this.weak++; return; }
     if (!this.base) return this.begin(s);
     const sig = this.hop ?? this.raw;
@@ -77,6 +77,7 @@ function cells(route, hidden = [], live = false) {
 const top = (route, win) => { let best = 0, j = 0; for (let i = 0; i < route.length; i++) { j = Math.max(i, j); while (j + 1 < route.length && route[j].t - route[i].t < win) j++; const dt = route[j].t - route[i].t; if (dt >= win) best = Math.max(best, (route[j].m - route[i].m) / (dt / 1000)); } return best; };
 /** ok: 마을에 더해요. hold: 탈것이나 튄 GPS 같아서 일기만. short: 200m나 1분이 안 돼요 */
 function judge(w, share) {
+  if (w.mock) return 'hold'; // 휴대폰이 가짜 위치라고 알려 준 신호가 섞였어요
   const ten = top(w.route, 600000);
   if (top(w.route, 60000) > 6.9 || top(w.route, 180000) > 6.4 || ten > 5.9 || (share != null ? share < .7 : ten > 4.5)) return 'hold';
   if ((w.jumps >= 5 && w.jumps / Math.max(1, w.n) > .05) || (w.n >= 20 && w.weak / w.n > .5)) return 'hold';
