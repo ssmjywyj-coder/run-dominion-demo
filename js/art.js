@@ -73,8 +73,10 @@ function dog(o) {
   const toy = g.toy ? `<g transform="translate(${B * .5 + r + 24} -13)">${ITEM[g.toy[0]](g.toy[1], g.toy[2])}</g>` : '';
   return `<g class="dog${o.walk ? ' walk' : ''}"><ellipse cx="4" cy="1" rx="${B * .66}" ry="6" fill="#24344D" opacity=".16"/>${leg(bx + 9, 'b2', k)}${leg(fx - 9, 'a2', k)}<g class="bob"><g class="tail" style="transform-origin:${tx + 6}px ${ty + 2}px">${tail}</g></g>${leg(bx, 'a1', m)}${leg(fx, 'b1', b.patch ? l : m)}<g class="bob">${torso}${chest}${g.coat ? `<g transform="translate(0 ${cy})">${worn('coat', g.coat, b)}</g>` : ''}${neck}${ears[1]}${skull}${face}${ears[0]}${hat}${scarf}${tag}</g>${toy}</g>`;
 }
-const dogSvg = (o, cls = '') => `<svg class="${cls}" viewBox="-98 -146 214 154" aria-hidden="true">${dog(o)}</svg>`;
-const headSvg = (o, cls = '') => { const b = BREEDS[o.breed] || BREEDS.beagle, cy = -b.leg - b.h * .42, hx = b.body * .5 + 5, hy = cy - b.h * .5 - b.head * .42, s = b.head * 1.72; return `<svg class="${cls}" viewBox="${hx - s + 2} ${hy - s} ${s * 2} ${s * 2}" aria-hidden="true">${dog({ ...o, gear: { ...o.gear, toy: null } })}</svg>`; };
+/* 꾸미기를 안 한 강아지가 서 있을 때와 얼굴은 GPT가 그린 그림(img/dog, img/face)으로 보여요. 걷거나 꾸민 모습은 움직여야 해서 코드로 그려요 */
+const bare = (o) => !Object.entries(o.gear || {}).some(([k, v]) => v && k !== 'toy'), pic = (k, o) => `img/${k}/${BREEDS[o.breed] ? o.breed : 'beagle'}_${o.coat || 0}.webp`;
+const dogSvg = (o, cls = '') => !o.walk && bare(o) && !(o.gear || {}).toy ? `<svg class="${cls}" viewBox="-98 -146 214 154" aria-hidden="true"><image href="${pic('dog', o)}" x="-93.400" y="-152" width="204.800" height="160"/></svg>` : `<svg class="${cls}" viewBox="-98 -146 214 154" aria-hidden="true">${dog(o)}</svg>`;
+const headSvg = (o, cls = '') => { if (bare(o)) return `<svg class="${cls}" viewBox="0 0 512 512" aria-hidden="true"><image href="${pic('face', o)}" width="512" height="512"/></svg>`; const b = BREEDS[o.breed] || BREEDS.beagle, cy = -b.leg - b.h * .42, hx = b.body * .5 + 5, hy = cy - b.h * .5 - b.head * .42, s = b.head * 1.72; return `<svg class="${cls}" viewBox="${hx - s + 2} ${hy - s} ${s * 2} ${s * 2}" aria-hidden="true">${dog({ ...o, gear: { ...o.gear, toy: null } })}</svg>`; };
 const itemSvg = (slot, it, cls = '') => {
   const [s, c, d] = it;
   const inner = ITEM[s] && (slot === 'toy' || slot === 'hat') ? `<g transform="translate(${slot === 'hat' ? -1 : 0} ${slot === 'hat' ? 10 : 0}) scale(1.25)">${ITEM[s](c, d)}</g>` : slot === 'coat' ? `<g transform="translate(0 7) scale(.95)">${worn('coat', it, BREEDS.beagle)}</g>`
