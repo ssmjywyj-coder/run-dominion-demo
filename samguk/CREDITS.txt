@@ -1,0 +1,9 @@
+삼국깃발
+- 악기 녹음: VSCO 2 Community Edition (Versilian Studios) — CC0 1.0. 곡은 이 계열 게임용으로 직접 쓴 것을 그대로 씁니다.
+- 글꼴: Gowun Batang (The Gowun Batang Project Authors) — SIL Open Font License 1.1
+- 로고 글씨: East Sea Dokdo, Ma Shan Zheng, Yuji Boku — SIL Open Font License 1.1 (그림으로 바꿔 넣음)
+- 3D 라이브러리: three.js r160 — MIT License
+- 인물 기본 몸: MakeHuman — CC0 1.0
+- 이야기: 한승수 대표 제공 원고를 삼국지 배경에 맞게 새로 고쳐 씀
+- 그림, 문장, 앱 아이콘: tools/art 의 코드로 새로 그림 (2027-01-02)
+- 인물과 사건: 역사와 옛 소설 삼국지연의를 바탕으로 새로 디자인
