@@ -77,3 +77,5 @@ input[type=text]{width:100%;font:400 20px var(--disp);color:var(--ink);padding:1
 html[lang=ja] :is(h1,h2,h3,.d,.btn,.logo p,.seg b),html[lang^=zh] :is(h1,h2,h3,.d,.btn,.logo p,.seg b){font-weight:700}
 @media(max-width:379px){.grid{gap:7px}.grid button{font-size:11px;letter-spacing:-.02em}.logo b{font-size:50px}html[lang=en] .logo b{font-size:37px}html[lang=ja] .logo b{font-size:46px}}
 @media(max-width:379px){.over{left:8px;right:8px}.over .chip{font-size:13px;padding:3px 9px;gap:3px}}
+
+.title .scene:has(.pic)>:not(.pic){display:none}.title:has(.pic){position:relative;background:none}.title .scene:has(.pic){position:static;background:none}.title .pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%;z-index:0}.title .logo,.title .foot{position:relative;z-index:1}.title:has(.pic) .scene{min-height:0}
